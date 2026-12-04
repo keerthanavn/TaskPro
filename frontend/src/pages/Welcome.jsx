@@ -1,28 +1,25 @@
+
 import { useNavigate } from "react-router-dom";
+
 import {
+  Box,
   Button,
-  Col,
-  Row,
   Typography,
-  Space,
-} from "antd";
+  Stack,
+} from "@mui/material";
 
 import {
-  ArrowRightOutlined,
-  AppstoreOutlined,
-} from "@ant-design/icons";
-
-const { Title, Paragraph } = Typography;
+  Apps as AppsIcon,
+  ArrowForward as ArrowForwardIcon,
+} from "@mui/icons-material";
 
 function Welcome() {
   const primaryColor = "#8B6FD6";
   const navigate = useNavigate();
 
-  
-
   return (
-    <div
-      style={{
+    <Box
+      sx={{
         minHeight: "100vh",
         background: "#faf8ff",
         fontFamily: "Arial, sans-serif",
@@ -30,8 +27,8 @@ function Welcome() {
     >
       {/* NAVBAR */}
 
-      <div
-        style={{
+      <Box
+        sx={{
           padding: "20px 7%",
           display: "flex",
           justifyContent: "space-between",
@@ -40,110 +37,143 @@ function Welcome() {
           gap: "16px",
         }}
       >
-        <Space size="small">
-          <AppstoreOutlined
-            style={{ fontSize: 50, color: primaryColor }}
+        <Stack direction="row" spacing={1} alignItems="center">
+          <AppsIcon
+            sx={{ fontSize: 50, color: primaryColor }}
           />
-          <Title
-            level={3}
-            style={{ margin: 0, color: primaryColor }}
+
+          <Typography
+            variant="h5"
+            sx={{ margin: 0, color: primaryColor, fontWeight: 600 }}
           >
             TaskPro
-          </Title>
-        </Space>
+          </Typography>
+        </Stack>
 
-        <Space wrap size="middle">
-          <Button onClick={() => navigate("/login")}>Login</Button>
-          <Button type="primary" onClick={() => navigate("/signup")}>
+        <Stack direction="row" spacing={2}>
+          <Button
+            variant="outlined"
+            onClick={() => navigate("/login")}
+            sx={{ color: "#33264F", borderColor: "#D8CDED" }}
+          >
+            Login
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={() => navigate("/signup")}
+            sx={{
+              backgroundColor: primaryColor,
+              "&:hover": { backgroundColor: "#7659C0" },
+            }}
+          >
             Sign Up
           </Button>
-        </Space>
-      </div>
+        </Stack>
+      </Box>
 
       {/* HERO SECTION */}
 
-      <div
-        style={{
+      <Box
+        sx={{
           padding: "35px 7% 85px",
           background:
             "linear-gradient(135deg, #F2ECFF, #FFFFFF, #EDE5FF)",
         }}
       >
-        <Row gutter={[48, 48]} align="middle">
-          <Col xs={24} md={13}>
-            
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "13fr 11fr",
+            },
+            gap: 6,
+            alignItems: "center",
+          }}
+        >
+          {/* LEFT CONTENT */}
 
-            <Title
-              style={{
+          <Box>
+            <Typography
+              variant="h2"
+              sx={{
                 fontSize: "clamp(38px, 5vw, 58px)",
                 lineHeight: 1.2,
                 color: "#33264F",
-                marginTop: 24,
+                marginTop: 3,
+                fontWeight: 700,
               }}
             >
               Organize Your Day,
               <br />
-              <span style={{ color: primaryColor }}>
-                Achieve More.
-              </span>
-            </Title>
 
-            <Paragraph
-              style={{
+              <Box
+                component="span"
+                sx={{ color: primaryColor }}
+              >
+                Achieve More.
+              </Box>
+            </Typography>
+
+            <Typography
+              component="p"
+              sx={{
                 fontSize: 17,
                 color: "#777084",
                 maxWidth: 500,
                 lineHeight: 1.9,
+                marginTop: 2,
+                marginBottom: 3,
               }}
             >
               Welcome to TaskPro! Manage your tasks,
               plan your schedule and stay productive
               every day.
-            </Paragraph>
+            </Typography>
 
-            <Space wrap size="middle">
+            <Stack direction="row" spacing={2}>
               <Button
-                type="primary"
+                variant="contained"
                 size="large"
-                icon={<ArrowRightOutlined />}
-                 onClick={() => navigate("/signup")}
+                endIcon={<ArrowForwardIcon />}
+                onClick={() => navigate("/signup")}
+                sx={{
+                  backgroundColor: primaryColor,
+                  "&:hover": {
+                    backgroundColor: "#7659C0",
+                  },
+                }}
               >
                 Get Started
               </Button>
+            </Stack>
+          </Box>
 
-              
-            </Space>
+          {/* RIGHT IMAGE */}
 
-            
-          </Col>
-
-          
-
-<Col xs={24} md={11}>
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-    }}
-  >
-    <img
-      src="/taskpro-hero.png"
-      alt="Task management illustration"
-      style={{
-        width: "100%",
-        maxWidth: 480,
-        height: "auto",
-        objectFit: "contain",
-      }}
-    />
-  </div>
-</Col> 
-        </Row>
-      </div>
-
-     
-    </div>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Box
+              component="img"
+              src="/taskpro-hero.png"
+              alt="Task management illustration"
+              sx={{
+                width: "100%",
+                maxWidth: 480,
+                height: "auto",
+                objectFit: "contain",
+              }}
+            />
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
