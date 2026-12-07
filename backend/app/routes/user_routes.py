@@ -1,16 +1,25 @@
-
-from fastapi import APIRouter, HTTPException, status, Depends
-
-from app.database import users_collection
-
-from app.schemas.user_schema import (
-    UserCreate,
-    UserUpdate,
-    UserPasswordUpdate
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    status,
+    Depends,
+    UploadFile,
+    File
 )
 
-from app.utils.security import hash_password, verify_password
+from bson import Binary
+
+from app.database import users_collection,categories_collection
+
+from app.schemas.user_schema import UserCreate
+
+from app.utils.security import hash_password
 from app.utils.auth import get_current_user
+
+from fastapi import APIRouter, HTTPException, status
+
+from fastapi import Response
+
 
 
 router = APIRouter(
@@ -19,6 +28,7 @@ router = APIRouter(
 )
 
 
+# REGISTER USER
 # REGISTER USER
 @router.post("/register")
 def register_user(user: UserCreate):
@@ -45,83 +55,127 @@ def register_user(user: UserCreate):
     }
 
     # Save user in MongoDB
-    users_collection.insert_one(user_data)
+    result = users_collection.insert_one(user_data)
+
+    # Get the newly created user's MongoDB ID
+    user_id = result.inserted_id
+
+    # Default categories for the new user
+    default_categories = [
+        {
+            "name": "Work",
+            "color": "#8B6FD6",
+            "user_id": user_id
+        },
+        {
+            "name": "Personal",
+            "color": "#1890FF",
+            "user_id": user_id
+        },
+        {
+            "name": "Study",
+            "color": "#13A8A8",
+            "user_id": user_id
+        },
+        {
+            "name": "Health",
+            "color": "#52A675",
+            "user_id": user_id
+        },
+        {
+            "name": "Others",
+            "color": "#FAAD14",
+            "user_id": user_id
+        }
+    ]
+
+    # Save default categories in MongoDB
+    categories_collection.insert_many(default_categories)
 
     return {
         "message": "User registered successfully"
     }
-
-
-# UPDATE USER PROFILE
-@router.put("/profile")
-def update_profile(
-    user: UserUpdate,
+# UPLOAD PROFILE PICTURE
+@router.post("/profile-picture")
+def upload_profile_picture(
+    file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user)
 ):
 
-    # Get only the fields provided by the user
-    update_data = user.model_dump(
-        exclude_unset=True,
-        exclude_none=True
-    )
-
-    if not update_data:
+    # Check whether the uploaded file is an image
+    if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No fields provided for update"
+            detail="Please upload an image file"
         )
 
-    # Check whether email already belongs to another user
-    if "email" in update_data:
+    # Read image data
+    image_data = file.file.read()
 
-        existing_user = users_collection.find_one({
-            "email": update_data["email"],
-            "_id": {"$ne": current_user["_id"]}
-        })
+    # Check image size (maximum 5 MB)
+    if len(image_data) > 5 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Image must be smaller than 5 MB"
+        )
 
-        if existing_user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered"
-            )
-
-    # Update user details in MongoDB
+    # Update the logged-in user's profile picture
     users_collection.update_one(
         {"_id": current_user["_id"]},
-        {"$set": update_data}
+        {
+            "$set": {
+                "profile_picture": Binary(image_data),
+                "profile_picture_type": file.content_type
+            }
+        }
     )
 
     return {
-        "message": "Profile updated successfully"
+        "message": "Profile picture uploaded successfully"
     }
-
-
-# CHANGE PASSWORD
-@router.put("/change-password")
-def change_password(
-    user: UserPasswordUpdate,
+# GET PROFILE PICTURE
+@router.get("/profile-picture")
+def get_profile_picture(
     current_user: dict = Depends(get_current_user)
 ):
 
-    # Verify current password
-    if not verify_password(
-        user.current_password,
-        current_user["password"]
-    ):
+    # Get profile picture from the logged-in user's document
+    image_data = current_user.get("profile_picture")
+
+    if not image_data:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Current password is incorrect"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile picture not found"
         )
 
-    # Hash the new password
-    hashed_password = hash_password(user.new_password)
+    # Get image content type
+    image_type = current_user.get(
+        "profile_picture_type",
+        "image/jpeg"
+    )
 
-    # Update password in MongoDB
-    users_collection.update_one(
+    # Return image to frontend
+    return Response(
+        content=bytes(image_data),
+        media_type=image_type
+    )
+# DELETE PROFILE PICTURE
+@router.delete("/profile-picture")
+def delete_profile_picture(
+    current_user: dict = Depends(get_current_user)
+):
+
+    # Remove profile picture from the logged-in user's document
+    result = users_collection.update_one(
         {"_id": current_user["_id"]},
-        {"$set": {"password": hashed_password}}
+        {
+            "$unset": {
+                "profile_picture": "",
+                "profile_picture_type": ""
+            }
+        }
     )
 
     return {
-        "message": "Password updated successfully"
+        "message": "Profile picture removed successfully"
     }

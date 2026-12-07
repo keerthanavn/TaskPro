@@ -13,4 +13,4 @@ db = client["TaskProDB"]
 
 users_collection = db["users"]
 tasks_collection = db["tasks"]
-
+categories_collection = db["categories"]

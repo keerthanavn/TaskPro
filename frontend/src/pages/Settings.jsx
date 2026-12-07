@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
 import {
   Layout,
   Typography,
@@ -7,7 +8,6 @@ import {
   Input,
   Button,
   Form,
-  
   Divider,
   Avatar,
   Space,
@@ -18,13 +18,18 @@ import {
 import {
   UserOutlined,
   LockOutlined,
-  
   SaveOutlined,
   CameraOutlined,
 } from "@ant-design/icons";
 
 import Sidebar from "../components/Sidebar";
 import api from "../services/api";
+
+import {
+  uploadProfilePicture,
+  deleteProfilePicture,
+  getProfilePicture,
+} from "../services/userService";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -38,14 +43,50 @@ function Settings() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
 
-  
   // Get logged-in user details
   const storedUser = JSON.parse(
     localStorage.getItem("user") || "{}"
   );
 
-  // Handle profile picture upload
-  const handleImageUpload = (file) => {
+  // Load saved profile picture when Settings page opens
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadProfilePicture = async () => {
+      try {
+        const imageUrl = await getProfilePicture();
+
+        if (isMounted) {
+          setProfileImage(imageUrl);
+        } else {
+          URL.revokeObjectURL(imageUrl);
+        }
+      } catch (error) {
+        // No saved profile picture yet
+        if (error.response?.status !== 404) {
+          message.error("Failed to load profile picture");
+        }
+      }
+    };
+
+    loadProfilePicture();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Release temporary browser image URLs
+  useEffect(() => {
+    return () => {
+      if (profileImage) {
+        URL.revokeObjectURL(profileImage);
+      }
+    };
+  }, [profileImage]);
+
+  // Upload profile picture
+  const handleImageUpload = async (file) => {
     const isImage = file.type.startsWith("image/");
 
     if (!isImage) {
@@ -53,36 +94,58 @@ function Settings() {
       return Upload.LIST_IGNORE;
     }
 
-    const isSmallEnough = file.size / 1024 / 1024 < 5;
+    const isSmallEnough = file.size < 5 * 1024 * 1024;
 
     if (!isSmallEnough) {
       message.error("Image must be smaller than 5 MB!");
       return Upload.LIST_IGNORE;
     }
 
-    const imageUrl = URL.createObjectURL(file);
+    try {
+      setProfileLoading(true);
+      
 
-    setProfileImage((previousImage) => {
-      if (previousImage) {
-        URL.revokeObjectURL(previousImage);
-      }
+      // Send image to backend
+      await uploadProfilePicture(file);
 
-      return imageUrl;
-    });
+      // Retrieve saved image from backend
+      const imageUrl = await getProfilePicture();
 
-    message.success("Profile picture updated!");
+      setProfileImage(imageUrl);
+      window.dispatchEvent(new Event("profileImageUpdated"));
+
+      message.success("Profile picture uploaded successfully!");
+    } catch (error) {
+      message.error(
+        error.response?.data?.detail ||
+        "Failed to upload profile picture"
+      );
+    } finally {
+      setProfileLoading(false);
+    }
 
     return false;
   };
 
   // Remove profile picture
-  const removeProfileImage = () => {
-    if (profileImage) {
-      URL.revokeObjectURL(profileImage);
-    }
+  const removeProfileImage = async () => {
+    try {
+      setProfileLoading(true);
 
-    setProfileImage(null);
-    message.success("Profile picture removed!");
+      await deleteProfilePicture();
+
+      setProfileImage(null);
+      window.dispatchEvent(new Event("profileImageUpdated"));
+
+      message.success("Profile picture removed successfully!");
+    } catch (error) {
+      message.error(
+        error.response?.data?.detail ||
+        "Failed to remove profile picture"
+      );
+    } finally {
+      setProfileLoading(false);
+    }
   };
 
   // Update profile information
@@ -91,7 +154,7 @@ function Settings() {
       setProfileLoading(true);
 
       const response = await api.put(
-        "/users/profile",
+        "/settings/profile",
         values
       );
 
@@ -127,7 +190,7 @@ function Settings() {
       setPasswordLoading(true);
 
       const response = await api.put(
-        "/users/change-password",
+        "/settings/change-password",
         {
           current_password: values.currentPassword,
           new_password: values.newPassword,
@@ -148,7 +211,6 @@ function Settings() {
     }
   };
 
-  
   return (
     <Layout
       style={{
@@ -250,10 +312,12 @@ function Settings() {
                       accept="image/*"
                       showUploadList={false}
                       beforeUpload={handleImageUpload}
+                      disabled={profileLoading}
                     >
                       <Button
                         type="primary"
                         icon={<CameraOutlined />}
+                        loading={profileLoading}
                       >
                         {profileImage ? "Change Photo" : "Upload Photo"}
                       </Button>
@@ -262,6 +326,8 @@ function Settings() {
                     {profileImage && (
                       <Button
                         danger
+                        loading={profileLoading}
+                        disabled={profileLoading}
                         onClick={removeProfileImage}
                       >
                         Remove Photo
@@ -459,7 +525,6 @@ function Settings() {
             </Form>
           </Card>
 
-          
         </Content>
       </Layout>
     </Layout>

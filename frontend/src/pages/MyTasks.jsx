@@ -1,5 +1,6 @@
 
 
+
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import axios from "axios";
@@ -19,6 +20,7 @@ import {
   Space,
   Popconfirm,
   message,
+  Upload,
 } from "antd";
 
 import {
@@ -26,6 +28,10 @@ import {
   EditOutlined,
   DeleteOutlined,
   SearchOutlined,
+  UploadOutlined,
+  PaperClipOutlined,
+  DownloadOutlined,
+  FilePdfOutlined,
 } from "@ant-design/icons";
 
 import Sidebar from "../components/Sidebar";
@@ -56,14 +62,43 @@ function MyTasks() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
 
+  const [categories, setCategories] = useState([]);
+  const [categoryLoading, setCategoryLoading] = useState(false);
+
   const [form] = Form.useForm();
+  const [selectedFiles, setSelectedFiles] = useState([]);
 
   // Convert backend task data into frontend format
   const formatTask = (task) => ({
     ...task,
     id: task._id,
     dueDate: task.due_date,
+    attachments: task.attachments || [],
   });
+
+  // GET ALL CATEGORIES
+  const fetchCategories = async () => {
+    try {
+      setCategoryLoading(true);
+
+      const response = await axios.get(
+        "http://127.0.0.1:8000/categories/",
+        getAuthConfig()
+      );
+
+      setCategories(response.data);
+
+    } catch (error) {
+      console.error(error);
+
+      message.error(
+        error.response?.data?.detail || "Unable to load categories"
+      );
+
+    } finally {
+      setCategoryLoading(false);
+    }
+  };
 
   // GET ALL TASKS
   const fetchTasks = async () => {
@@ -76,6 +111,7 @@ function MyTasks() {
       );
 
       setTasks(response.data.map(formatTask));
+
     } catch (error) {
       console.error(error);
 
@@ -86,19 +122,22 @@ function MyTasks() {
           error.response?.data?.detail || "Unable to load tasks"
         );
       }
+
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch tasks when page opens
+  // Fetch tasks and categories when page opens
   useEffect(() => {
     fetchTasks();
+    fetchCategories();
   }, []);
 
   // OPEN ADD TASK MODAL
   const openAddModal = () => {
     setEditingTask(null);
+    setSelectedFiles([]);
 
     form.resetFields();
 
@@ -113,6 +152,7 @@ function MyTasks() {
   // OPEN EDIT TASK MODAL
   const openEditModal = (record) => {
     setEditingTask(record);
+    setSelectedFiles([]);
 
     form.setFieldsValue({
       title: record.title,
@@ -128,25 +168,112 @@ function MyTasks() {
     setIsModalOpen(true);
   };
 
+  // OPEN OR DOWNLOAD ATTACHMENT
+  const handleOpenAttachment = async (record, attachment) => {
+
+    // Open a blank tab immediately to avoid popup blocking
+    const newWindow = window.open("about:blank", "_blank");
+
+    try {
+      const response = await axios.get(
+        `${API_URL}/${record.id}/attachments/${encodeURIComponent(
+          attachment.stored_name
+        )}`,
+        {
+          ...getAuthConfig(),
+          responseType: "blob",
+        }
+      );
+
+      const blob = new Blob(
+        [response.data],
+        {
+          type: attachment.file_type || "application/octet-stream",
+        }
+      );
+
+      const fileURL = URL.createObjectURL(blob);
+
+      // Open PDFs and images in a new browser tab
+      const isPreviewable =
+        attachment.file_type === "application/pdf" ||
+        attachment.file_type?.startsWith("image/");
+
+      if (isPreviewable) {
+
+        if (newWindow) {
+          newWindow.location.href = fileURL;
+        } else {
+          window.open(fileURL, "_blank");
+        }
+
+      } else {
+
+        // Download other file types
+        if (newWindow) {
+          newWindow.close();
+        }
+
+        const link = document.createElement("a");
+
+        link.href = fileURL;
+        link.download = attachment.original_name;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      // Release temporary browser memory later
+      setTimeout(() => {
+        URL.revokeObjectURL(fileURL);
+      }, 60000);
+
+    } catch (error) {
+      console.error(error);
+
+      if (newWindow) {
+        newWindow.close();
+      }
+
+      message.error(
+        error.response?.status === 404
+          ? "Attachment not found on server"
+          : "Unable to open attachment"
+      );
+    }
+  };
+
   // CREATE OR UPDATE TASK
   const handleSaveTask = async () => {
     try {
       const values = await form.validateFields();
 
-      const taskData = {
-        title: values.title,
-        description: values.description || "",
-        category: values.category,
-        due_date: values.dueDate.format("YYYY-MM-DD"),
-        priority: values.priority,
-        status: values.status,
-      };
+      const formData = new FormData();
+
+      formData.append("title", values.title);
+      formData.append("description", values.description || "");
+      formData.append("category", values.category);
+
+      formData.append(
+        "due_date",
+        values.dueDate.format("YYYY-MM-DD")
+      );
+
+      formData.append("priority", values.priority);
+      formData.append("status_value", values.status);
+
+      // Append selected files
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
 
       if (editingTask) {
+
         // UPDATE TASK
         const response = await axios.put(
           `${API_URL}/${editingTask.id}`,
-          taskData,
+          formData,
           getAuthConfig()
         );
 
@@ -161,11 +288,13 @@ function MyTasks() {
         );
 
         message.success("Task updated successfully");
+
       } else {
+
         // CREATE TASK
         const response = await axios.post(
           `${API_URL}/`,
-          taskData,
+          formData,
           getAuthConfig()
         );
 
@@ -182,10 +311,11 @@ function MyTasks() {
       setIsModalOpen(false);
       form.resetFields();
       setEditingTask(null);
+      setSelectedFiles([]);
 
     } catch (error) {
+
       if (error.errorFields) {
-        // Ant Design displays form validation errors.
         return;
       }
 
@@ -235,6 +365,7 @@ function MyTasks() {
 
   // TABLE COLUMNS
   const columns = [
+
     {
       title: "Task Name",
       dataIndex: "title",
@@ -245,21 +376,26 @@ function MyTasks() {
         </Text>
       ),
     },
+
     {
       title: "Description",
       dataIndex: "description",
       key: "description",
+      render: (description) => description || "-",
     },
+
     {
       title: "Category",
       dataIndex: "category",
       key: "category",
     },
+
     {
       title: "Due Date",
       dataIndex: "dueDate",
       key: "dueDate",
     },
+
     {
       title: "Priority",
       dataIndex: "priority",
@@ -278,6 +414,7 @@ function MyTasks() {
         </Tag>
       ),
     },
+
     {
       title: "Status",
       dataIndex: "status",
@@ -296,11 +433,60 @@ function MyTasks() {
         </Tag>
       ),
     },
+
+    // NEW ATTACHMENTS COLUMN
+    {
+      title: "Attachments",
+      dataIndex: "attachments",
+      key: "attachments",
+
+      render: (attachments, record) => {
+
+        if (!attachments || attachments.length === 0) {
+          return (
+            <Text type="secondary">
+              No files
+            </Text>
+          );
+        }
+
+        return (
+          <Space direction="vertical" size={4}>
+
+            {attachments.map((attachment, index) => (
+              <Button
+                key={attachment.stored_name || index}
+                type="link"
+                icon={
+                  attachment.file_type === "application/pdf"
+                    ? <FilePdfOutlined />
+                    : <PaperClipOutlined />
+                }
+                onClick={() =>
+                  handleOpenAttachment(record, attachment)
+                }
+                style={{
+                  padding: 0,
+                  height: "auto",
+                  color: "#8B6FD6",
+                }}
+              >
+                {attachment.original_name}
+              </Button>
+            ))}
+
+          </Space>
+        );
+      },
+    },
+
     {
       title: "Actions",
       key: "actions",
+
       render: (_, record) => (
         <Space size="middle">
+
           <Button
             type="text"
             icon={<EditOutlined />}
@@ -321,6 +507,7 @@ function MyTasks() {
               icon={<DeleteOutlined />}
             />
           </Popconfirm>
+
         </Space>
       ),
     },
@@ -336,6 +523,7 @@ function MyTasks() {
         background: "#FAF8FF",
       }}
     >
+
       {/* SIDEBAR */}
       <Sidebar />
 
@@ -347,6 +535,7 @@ function MyTasks() {
           minWidth: 0,
         }}
       >
+
         <Content style={{ padding: 20 }}>
 
           {/* PAGE HEADER */}
@@ -360,6 +549,7 @@ function MyTasks() {
               marginBottom: 30,
             }}
           >
+
             <div>
               <Title
                 level={2}
@@ -387,6 +577,7 @@ function MyTasks() {
             >
               Add Task
             </Button>
+
           </div>
 
           {/* TASK TABLE */}
@@ -397,6 +588,7 @@ function MyTasks() {
               boxShadow: "0 4px 15px rgba(0,0,0,0.04)",
             }}
           >
+
             {/* SEARCH AND FILTER */}
             <Space
               wrap
@@ -405,6 +597,7 @@ function MyTasks() {
                 width: "100%",
               }}
             >
+
               <Input
                 placeholder="Search tasks..."
                 prefix={<SearchOutlined />}
@@ -425,6 +618,7 @@ function MyTasks() {
                   { label: "Completed", value: "Completed" },
                 ]}
               />
+
             </Space>
 
             <Table
@@ -438,29 +632,38 @@ function MyTasks() {
               }}
               scroll={{ x: "max-content" }}
             />
+
           </Card>
 
           {/* ADD / EDIT MODAL */}
           <Modal
             title={editingTask ? "Edit Task" : "Add New Task"}
             open={isModalOpen}
+
             onCancel={() => {
               setIsModalOpen(false);
               setEditingTask(null);
+              setSelectedFiles([]);
               form.resetFields();
             }}
+
             onOk={handleSaveTask}
+
             okText={editingTask ? "Update Task" : "Add Task"}
+
             okButtonProps={{
               style: { background: "#8B6FD6" },
             }}
+
             destroyOnHidden
           >
+
             <Form
               form={form}
               layout="vertical"
               style={{ marginTop: 20 }}
             >
+
               <Form.Item
                 label="Task Name"
                 name="title"
@@ -494,11 +697,21 @@ function MyTasks() {
                 rules={[
                   {
                     required: true,
-                    message: "Please enter task category",
+                    message: "Please select a category",
                   },
                 ]}
               >
-                <Input placeholder="Example: Learning, Development" />
+                <Select
+                  placeholder="Select a category"
+                  loading={categoryLoading}
+                  options={categories.map((category) => ({
+                    label: category.name,
+                    value: category.name,
+                  }))}
+                  showSearch
+                  optionFilterProp="label"
+                  notFoundContent="No categories available"
+                />
               </Form.Item>
 
               <Form.Item
@@ -554,11 +767,60 @@ function MyTasks() {
                   ]}
                 />
               </Form.Item>
+
+              {/* FILE UPLOAD */}
+              <Form.Item label="Attachments">
+
+                <Upload
+                  multiple
+
+                  beforeUpload={(file) => {
+                    setSelectedFiles((previous) => [
+                      ...previous,
+                      file,
+                    ]);
+
+                    return false;
+                  }}
+
+                  onRemove={(file) => {
+                    setSelectedFiles((previous) =>
+                      previous.filter(
+                        (item) => item.uid !== file.uid
+                      )
+                    );
+                  }}
+
+                  fileList={selectedFiles.map((file) => ({
+                    uid: file.uid,
+                    name: file.name,
+                    status: "done",
+                  }))}
+                >
+
+                  <Button icon={<UploadOutlined />}>
+                    Select Files
+                  </Button>
+
+                </Upload>
+
+                <Text
+                  type="secondary"
+                  style={{ fontSize: 12 }}
+                >
+                  Maximum file size: 10 MB
+                </Text>
+
+              </Form.Item>
+
             </Form>
+
           </Modal>
 
         </Content>
+
       </Layout>
+
     </Layout>
   );
 }

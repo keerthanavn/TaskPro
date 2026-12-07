@@ -1,5 +1,5 @@
 
-import { ConfigProvider,  } from "antd";
+import { ConfigProvider,  } from "antd";// common design settings to AntD components
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import theme from "./theme";
@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import MyTasks from "./pages/MyTasks";
 import Calendar from "./pages/Calendar";
 import Settings from "./pages/Settings";
+import Categories from "./pages/Categories";
 function App() {
   return (
     <ConfigProvider theme={theme}>
@@ -22,6 +23,7 @@ function App() {
           <Route path="/tasks" element={<MyTasks />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/categories" element={<Categories />} />
         </Routes>
       </BrowserRouter>
 

@@ -1,16 +1,20 @@
 
+
 import { useEffect, useState } from "react";
 
 import {
   Typography,
   Avatar,
   Space,
+  message,
 } from "antd";
 
 import {
   UserOutlined,
   BellOutlined,
 } from "@ant-design/icons";
+
+import { getProfilePicture } from "../services/userService";
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -21,6 +25,9 @@ function DashboardHeader() {
     return JSON.parse(localStorage.getItem("user") || "{}");
   });
 
+  const [profileImage, setProfileImage] = useState(null);
+
+  // Update user details
   useEffect(() => {
     const updateUser = () => {
       const updatedUser = JSON.parse(
@@ -36,6 +43,56 @@ function DashboardHeader() {
       window.removeEventListener("userUpdated", updateUser);
     };
   }, []);
+
+  // Load profile picture from backend
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadProfilePicture = async () => {
+      try {
+        const imageUrl = await getProfilePicture();
+
+        if (isMounted) {
+          setProfileImage(imageUrl);
+        } else {
+          URL.revokeObjectURL(imageUrl);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setProfileImage(null);
+
+          if (error.response?.status !== 404) {
+            message.error("Failed to load profile picture");
+          }
+        }
+      }
+    };
+
+    loadProfilePicture();
+
+    window.addEventListener(
+      "profileImageUpdated",
+      loadProfilePicture
+    );
+
+    return () => {
+      isMounted = false;
+
+      window.removeEventListener(
+        "profileImageUpdated",
+        loadProfilePicture
+      );
+    };
+  }, []);
+
+  // Release temporary image URL
+  useEffect(() => {
+    return () => {
+      if (profileImage) {
+        URL.revokeObjectURL(profileImage);
+      }
+    };
+  }, [profileImage]);
 
   return (
     <div
@@ -86,10 +143,11 @@ function DashboardHeader() {
         <Space size="small">
           <Avatar
             size={42}
+            src={profileImage}
             style={{
               backgroundColor: primaryColor,
             }}
-            icon={<UserOutlined />}
+            icon={!profileImage && <UserOutlined />}
           />
 
           <div>

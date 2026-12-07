@@ -14,7 +14,3 @@ class PasswordChange(BaseModel):
     confirm_password: str
 
 
-class NotificationUpdate(BaseModel):
-    email_notifications: Optional[bool] = None
-    task_reminders: Optional[bool] = None
-    weekly_summary: Optional[bool] = None

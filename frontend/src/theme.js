@@ -2,8 +2,8 @@
 
 const theme = {
   token: {
-    colorPrimary: "#862a99",
-    colorLink: "#a90e0e",
+    colorPrimary: "#c46dd5",
+    colorLink: "#c46dd5",
     borderRadius: 10,
     fontFamily: "Arial, sans-serif",
   },

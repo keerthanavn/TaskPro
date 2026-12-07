@@ -4,7 +4,7 @@ from datetime import date
 from typing import Literal
 
 
-# Allowed values
+# Allowed values,Actual value directly written in the code.
 TaskPriority = Literal["High", "Medium", "Low"]
 TaskStatus = Literal["Pending", "In Progress", "Completed"]
 

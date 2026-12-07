@@ -6,6 +6,7 @@ import {
   CalendarOutlined,
   SettingOutlined,
   LogoutOutlined,
+  TagsOutlined,
 } from "@ant-design/icons";
 
 import { Typography, Menu } from "antd";
@@ -20,6 +21,7 @@ function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Sidebar menu items
   const menuItems = [
     {
       key: "dashboard",
@@ -37,12 +39,18 @@ function Sidebar() {
       label: "Calendar",
     },
     {
+      key: "categories",
+      icon: <TagsOutlined />,
+      label: "Categories",
+    },
+    {
       key: "settings",
       icon: <SettingOutlined />,
       label: "Settings",
     },
   ];
 
+  // Identify the currently active page
   const selectedKey =
     location.pathname === "/dashboard"
       ? "dashboard"
@@ -50,6 +58,8 @@ function Sidebar() {
       ? "tasks"
       : location.pathname === "/calendar"
       ? "calendar"
+      : location.pathname === "/categories"
+      ? "categories"
       : location.pathname === "/settings"
       ? "settings"
       : "";
@@ -73,7 +83,6 @@ function Sidebar() {
       }}
     >
       {/* LOGO */}
-
       <Title
         level={3}
         style={{
@@ -85,8 +94,7 @@ function Sidebar() {
         TaskPro
       </Title>
 
-      {/* MENU */}
-
+      {/* MAIN MENU */}
       <Menu
         mode="inline"
         selectedKeys={[selectedKey]}
@@ -104,6 +112,10 @@ function Sidebar() {
             navigate("/calendar");
           }
 
+          if (key === "categories") {
+            navigate("/categories");
+          }
+
           if (key === "settings") {
             navigate("/settings");
           }
@@ -114,7 +126,6 @@ function Sidebar() {
       />
 
       {/* LOGOUT */}
-
       <div style={{ marginTop: 40 }}>
         <Menu
           mode="inline"
