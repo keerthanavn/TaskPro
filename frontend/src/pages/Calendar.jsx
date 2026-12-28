@@ -20,6 +20,7 @@ import {
   Select,
   ConfigProvider,
   Spin,
+  Grid,
 } from "antd";
 
 import {
@@ -38,6 +39,9 @@ const { Content } = Layout;
 const { Title, Text } = Typography;
 
 function Calendar() {
+
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
 
   const [currentDate, setCurrentDate] = useState(dayjs());
   const [selectedDate, setSelectedDate] = useState(dayjs());
@@ -157,6 +161,22 @@ function Calendar() {
         getTaskDate(task) === date.format("YYYY-MM-DD")
     );
 
+    // Small screens have no room for titles, so mark the day with a dot
+    if (isMobile) {
+      return dateTasks.length > 0 ? (
+        <span
+          style={{
+            display: "block",
+            width: 6,
+            height: 6,
+            margin: "0 auto",
+            borderRadius: "50%",
+            background: "#8B6FD6",
+          }}
+        />
+      ) : null;
+    }
+
     return (
       <div style={{ marginTop: 8 }}>
 
@@ -247,6 +267,8 @@ function Calendar() {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
+                flexWrap: "wrap",
+                gap: 16,
                 marginBottom: 28,
               }}
             >
@@ -288,7 +310,7 @@ function Calendar() {
                 borderRadius: 16,
                 boxShadow: "0 3px 15px rgba(51,38,79,0.05)",
               }}
-              bodyStyle={{ padding: 24 }}
+              styles={{ body: { padding: isMobile ? 12 : 24 } }}
             >
 
               {/* Calendar Header */}
@@ -298,6 +320,8 @@ function Calendar() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
                   marginBottom: 24,
                 }}
               >
@@ -358,6 +382,7 @@ function Calendar() {
                 <AntCalendar
                   value={currentDate}
                   headerRender={() => null}
+                  fullscreen={!isMobile}
                   onSelect={(date) => {
                     setSelectedDate(date);
                     setCurrentDate(date);
@@ -395,6 +420,8 @@ function Calendar() {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
                   marginBottom: 20,
                 }}
               >
