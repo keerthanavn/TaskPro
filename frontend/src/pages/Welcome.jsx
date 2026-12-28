@@ -20,7 +20,9 @@ function Welcome() {
   return (
     <Box
       sx={{
-        minHeight: "100vh",
+        minHeight: "100svh",
+        display: "flex",
+        flexDirection: "column",
         background: "#faf8ff",
         fontFamily: "Arial, sans-serif",
       }}
@@ -29,7 +31,11 @@ function Welcome() {
 
       <Box
         sx={{
-          padding: "20px 7%",
+          width: "100%",
+          maxWidth: 1600,
+          mx: "auto",
+          boxSizing: "border-box",
+          padding: { xs: "12px 5%", sm: "20px 7%" },
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -37,9 +43,9 @@ function Welcome() {
           gap: "16px",
         }}
       >
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <AppsIcon
-            sx={{ fontSize: 50, color: primaryColor }}
+            sx={{ fontSize: { xs: 36, sm: 50 }, color: primaryColor }}
           />
 
           <Typography
@@ -76,32 +82,38 @@ function Welcome() {
 
       <Box
         sx={{
-          padding: "35px 7% 85px",
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          padding: { xs: "24px 5% 40px", sm: "35px 7% 60px" },
           background:
             "linear-gradient(135deg, #F2ECFF, #FFFFFF, #EDE5FF)",
         }}
       >
         <Box
           sx={{
+            width: "100%",
+            maxWidth: 1376,
+            mx: "auto",
             display: "grid",
             gridTemplateColumns: {
-              xs: "1fr",
-              md: "13fr 11fr",
+              xs: "minmax(0, 1fr)",
+              md: "minmax(0, 13fr) minmax(0, 11fr)",
             },
-            gap: 6,
+            gap: { xs: 4, md: 6 },
             alignItems: "center",
           }}
         >
           {/* LEFT CONTENT */}
 
-          <Box>
+          <Box sx={{ textAlign: "center" }}>
             <Typography
               variant="h2"
               sx={{
-                fontSize: "clamp(38px, 5vw, 58px)",
+                fontSize: "clamp(32px, 5vw, 68px)",
                 lineHeight: 1.2,
                 color: "#33264F",
-                marginTop: 3,
+                marginTop: { xs: 0, md: 3 },
                 fontWeight: 700,
               }}
             >
@@ -122,6 +134,8 @@ function Welcome() {
                 fontSize: 17,
                 color: "#777084",
                 maxWidth: 500,
+                mx: "auto",
+                textAlign: "center",
                 lineHeight: 1.9,
                 marginTop: 2,
                 marginBottom: 3,
@@ -132,7 +146,7 @@ function Welcome() {
               every day.
             </Typography>
 
-            <Stack direction="row" spacing={2}>
+            <Stack direction="row" spacing={2} sx={{ justifyContent: "center" }}>
               <Button
                 variant="contained"
                 size="large"
@@ -165,7 +179,7 @@ function Welcome() {
               alt="Task management illustration"
               sx={{
                 width: "100%",
-                maxWidth: 480,
+                maxWidth: { xs: 420, md: 480, xl: 600 },
                 height: "auto",
                 objectFit: "contain",
               }}

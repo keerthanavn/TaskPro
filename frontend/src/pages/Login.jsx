@@ -67,7 +67,7 @@ function Login() {
   return (
     <div
       style={{
-        minHeight: "70vh",
+        minHeight: "100svh",
         background: "#FAF8FF",
         fontFamily: "Arial, sans-serif",
         display: "flex",

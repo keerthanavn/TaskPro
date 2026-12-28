@@ -316,7 +316,7 @@ function Categories() {
                 Category List
               </Title>
 
-              <Space>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
   <Button
     icon={<ReloadOutlined />}
     onClick={fetchCategories}
@@ -331,9 +331,9 @@ function Categories() {
     value={searchText}
     onChange={(e) => setSearchText(e.target.value)}
     allowClear
-    style={{ width: 250 }}
+    style={{ flex: "1 1 180px", maxWidth: 250 }}
   />
-</Space>
+</div>
             </div>
 
             <Table
