@@ -11,6 +11,7 @@ import MyTasks from "./pages/MyTasks";
 import Calendar from "./pages/Calendar";
 import Settings from "./pages/Settings";
 import Categories from "./pages/Categories";
+import SmartCapture from "./pages/SmartCapture";
 function App() {
   return (
     <ConfigProvider theme={theme}>
@@ -24,6 +25,7 @@ function App() {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/categories" element={<Categories />} />
+          <Route path="/smart-capture" element={<SmartCapture />} />
         </Routes>
       </BrowserRouter>
 
