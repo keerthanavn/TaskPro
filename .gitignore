@@ -19,3 +19,9 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Python virtual environment
+backend/venv/
+venv/
+__pycache__/
+*.pyc
