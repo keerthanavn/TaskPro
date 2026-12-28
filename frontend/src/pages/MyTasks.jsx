@@ -1,6 +1,4 @@
 
-
-
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import axios from "axios";
@@ -21,6 +19,9 @@ import {
   Popconfirm,
   message,
   Upload,
+  Grid,
+  Drawer,
+  Descriptions,
 } from "antd";
 
 import {
@@ -30,8 +31,9 @@ import {
   SearchOutlined,
   UploadOutlined,
   PaperClipOutlined,
-  DownloadOutlined,
   FilePdfOutlined,
+  ReloadOutlined,
+  ArrowLeftOutlined,
 } from "@ant-design/icons";
 
 import Sidebar from "../components/Sidebar";
@@ -41,7 +43,7 @@ const { Title, Text } = Typography;
 
 const API_URL = "http://127.0.0.1:8000/tasks";
 
-// Get JWT token for authenticated requests
+// Get JWT token
 const getAuthConfig = () => {
   const token = localStorage.getItem("access_token");
 
@@ -65,16 +67,36 @@ function MyTasks() {
   const [categories, setCategories] = useState([]);
   const [categoryLoading, setCategoryLoading] = useState(false);
 
+  // Separate forms for Add Task and Drawer Edit
   const [form] = Form.useForm();
+  const [drawerForm] = Form.useForm();
+
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [removedAttachments, setRemovedAttachments] = useState([]);
+
+  // Responsive breakpoint
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
+
+  // Task details Drawer
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isDrawerEdit, setIsDrawerEdit] = useState(false);
 
   // Convert backend task data into frontend format
-  const formatTask = (task) => ({
-    ...task,
-    id: task._id,
-    dueDate: task.due_date,
-    attachments: task.attachments || [],
-  });
+  const formatTask = (task, categoryList = categories) => {
+    const matchedCategory = categoryList.find(
+      (category) => category._id === task.category_id
+    );
+
+    return {
+      ...task,
+      id: task._id || task.id,
+      dueDate: task.due_date,
+      category: matchedCategory?.name || "Unknown",
+      attachments: task.attachments || [],
+    };
+  };
 
   // GET ALL CATEGORIES
   const fetchCategories = async () => {
@@ -87,21 +109,20 @@ function MyTasks() {
       );
 
       setCategories(response.data);
-
+      return response.data;
     } catch (error) {
       console.error(error);
 
       message.error(
         error.response?.data?.detail || "Unable to load categories"
       );
-
     } finally {
       setCategoryLoading(false);
     }
   };
 
   // GET ALL TASKS
-  const fetchTasks = async () => {
+  const fetchTasks = async (categoryList = categories) => {
     try {
       setLoading(true);
 
@@ -110,8 +131,11 @@ function MyTasks() {
         getAuthConfig()
       );
 
-      setTasks(response.data.map(formatTask));
-
+      setTasks(
+        response.data.map((task) =>
+          formatTask(task, categoryList)
+        )
+      );
     } catch (error) {
       console.error(error);
 
@@ -122,7 +146,6 @@ function MyTasks() {
           error.response?.data?.detail || "Unable to load tasks"
         );
       }
-
     } finally {
       setLoading(false);
     }
@@ -130,9 +153,22 @@ function MyTasks() {
 
   // Fetch tasks and categories when page opens
   useEffect(() => {
-    fetchTasks();
-    fetchCategories();
+    const loadData = async () => {
+      const categoryData = await fetchCategories();
+      await fetchTasks(categoryData || []);
+    };
+
+    loadData();
   }, []);
+
+  // REFRESH TASKS AND CATEGORIES
+  const handleRefresh = async () => {
+    const categoryData = await fetchCategories();
+
+    if (categoryData) {
+      await fetchTasks(categoryData);
+    }
+  };
 
   // OPEN ADD TASK MODAL
   const openAddModal = () => {
@@ -149,29 +185,83 @@ function MyTasks() {
     setIsModalOpen(true);
   };
 
-  // OPEN EDIT TASK MODAL
-  const openEditModal = (record) => {
-    setEditingTask(record);
-    setSelectedFiles([]);
+  // OPEN TASK DETAILS
+  // OPEN TASK DETAILS
+const openTaskDetails = async (record) => {
+  try {
+    const response = await axios.get(
+      `${API_URL}/${record.id}`,
+      getAuthConfig()
+    );
 
-    form.setFieldsValue({
-      title: record.title,
-      description: record.description,
-      category: record.category,
-      dueDate: record.dueDate
-        ? dayjs(record.dueDate)
+    const taskDetails = formatTask(response.data);
+
+    setSelectedTask(taskDetails);
+    setIsDrawerEdit(false);
+    setIsDetailsOpen(true);
+
+  } catch (error) {
+    console.error(error);
+
+    message.error(
+      error.response?.data?.detail ||
+      "Unable to load task details"
+    );
+  }
+};
+
+  // OPEN EDIT MODE INSIDE THE SAME DRAWER
+  
+// OPEN EDIT MODE INSIDE THE SAME DRAWER
+const openDrawerEdit = async () => {
+  if (!selectedTask) return;
+
+  try {
+    const response = await axios.get(
+      `${API_URL}/${selectedTask.id}/edit`,
+      getAuthConfig()
+    );
+
+    const latestTask = formatTask(response.data);
+
+    setSelectedTask(latestTask);
+    setEditingTask(latestTask);
+
+    drawerForm.setFieldsValue({
+      title: latestTask.title,
+      description: latestTask.description,
+      category_id: latestTask.category_id,
+      dueDate: latestTask.dueDate
+        ? dayjs(latestTask.dueDate)
         : null,
-      priority: record.priority,
-      status: record.status,
+      priority: latestTask.priority,
+      status: latestTask.status,
     });
 
-    setIsModalOpen(true);
+    setSelectedFiles([]);
+    setRemovedAttachments([]);
+    setIsDrawerEdit(true);
+
+  } catch (error) {
+    console.error(error);
+
+    message.error(
+      error.response?.data?.detail ||
+      "Unable to fetch task for editing"
+    );
+  }
+};
+
+  // CANCEL DRAWER EDIT
+  const cancelDrawerEdit = () => {
+    setIsDrawerEdit(false);
+    setEditingTask(null);
+    setSelectedFiles([]);
+    drawerForm.resetFields();
   };
 
   // OPEN OR DOWNLOAD ATTACHMENT
   const handleOpenAttachment = async (record, attachment) => {
-
-    // Open a blank tab immediately to avoid popup blocking
     const newWindow = window.open("about:blank", "_blank");
 
     try {
@@ -185,37 +275,28 @@ function MyTasks() {
         }
       );
 
-      const blob = new Blob(
-        [response.data],
-        {
-          type: attachment.file_type || "application/octet-stream",
-        }
-      );
+      const blob = new Blob([response.data], {
+        type: attachment.file_type || "application/octet-stream",
+      });
 
       const fileURL = URL.createObjectURL(blob);
 
-      // Open PDFs and images in a new browser tab
       const isPreviewable =
         attachment.file_type === "application/pdf" ||
         attachment.file_type?.startsWith("image/");
 
       if (isPreviewable) {
-
         if (newWindow) {
           newWindow.location.href = fileURL;
         } else {
           window.open(fileURL, "_blank");
         }
-
       } else {
-
-        // Download other file types
         if (newWindow) {
           newWindow.close();
         }
 
         const link = document.createElement("a");
-
         link.href = fileURL;
         link.download = attachment.original_name;
 
@@ -224,11 +305,9 @@ function MyTasks() {
         document.body.removeChild(link);
       }
 
-      // Release temporary browser memory later
       setTimeout(() => {
         URL.revokeObjectURL(fileURL);
       }, 60000);
-
     } catch (error) {
       console.error(error);
 
@@ -245,32 +324,32 @@ function MyTasks() {
   };
 
   // CREATE OR UPDATE TASK
-  const handleSaveTask = async () => {
+  const handleSaveTask = async (formType) => {
     try {
-      const values = await form.validateFields();
+      const activeForm =
+        formType === "drawer" ? drawerForm : form;
+
+      const values = await activeForm.validateFields();
 
       const formData = new FormData();
 
       formData.append("title", values.title);
       formData.append("description", values.description || "");
-      formData.append("category", values.category);
-
-      formData.append(
-        "due_date",
-        values.dueDate.format("YYYY-MM-DD")
-      );
-
+      formData.append("category_id", values.category_id);
+      formData.append("due_date", values.dueDate.format("YYYY-MM-DD"));
       formData.append("priority", values.priority);
       formData.append("status_value", values.status);
 
-      // Append selected files
       selectedFiles.forEach((file) => {
         formData.append("files", file);
       });
+      if (formType === "drawer") {
+  removedAttachments.forEach((storedName) => {
+    formData.append("remove_attachments", storedName);
+  });
+}
 
-      if (editingTask) {
-
-        // UPDATE TASK
+      if (formType === "drawer" && editingTask) {
         const response = await axios.put(
           `${API_URL}/${editingTask.id}`,
           formData,
@@ -281,17 +360,18 @@ function MyTasks() {
 
         setTasks((previousTasks) =>
           previousTasks.map((task) =>
-            task.id === editingTask.id
-              ? updatedTask
-              : task
+            task.id === editingTask.id ? updatedTask : task
           )
         );
 
+        setSelectedTask(updatedTask);
+        setIsDrawerEdit(false);
+        setEditingTask(null);
+        setSelectedFiles([]);
+        drawerForm.resetFields();
+
         message.success("Task updated successfully");
-
       } else {
-
-        // CREATE TASK
         const response = await axios.post(
           `${API_URL}/`,
           formData,
@@ -305,16 +385,13 @@ function MyTasks() {
           newTask,
         ]);
 
+        setIsModalOpen(false);
+        form.resetFields();
+        setSelectedFiles([]);
+
         message.success("Task added successfully");
       }
-
-      setIsModalOpen(false);
-      form.resetFields();
-      setEditingTask(null);
-      setSelectedFiles([]);
-
     } catch (error) {
-
       if (error.errorFields) {
         return;
       }
@@ -339,8 +416,12 @@ function MyTasks() {
         previousTasks.filter((task) => task.id !== id)
       );
 
-      message.success("Task deleted successfully");
+      setSelectedTask(null);
+      setIsDetailsOpen(false);
+      setIsDrawerEdit(false);
+      setEditingTask(null);
 
+      message.success("Task deleted successfully");
     } catch (error) {
       console.error(error);
 
@@ -363,153 +444,67 @@ function MyTasks() {
     return matchesSearch && matchesStatus;
   });
 
-  // TABLE COLUMNS
-  const columns = [
+  // STATUS TAG
+  const getStatusTag = (status) => (
+    <Tag
+      color={
+        status === "Completed"
+          ? "success"
+          : status === "Pending"
+          ? "warning"
+          : "processing"
+      }
+    >
+      {status}
+    </Tag>
+  );
 
+  // PRIORITY TAG
+  const getPriorityTag = (priority) => (
+    <Tag
+      color={
+        priority === "High"
+          ? "red"
+          : priority === "Medium"
+          ? "orange"
+          : "green"
+      }
+    >
+      {priority}
+    </Tag>
+  );
+
+  // MAIN TABLE: ONLY THREE COLUMNS
+  const columns = [
     {
       title: "Task Name",
       dataIndex: "title",
       key: "title",
       render: (title) => (
-        <Text strong style={{ color: "#33264F" }}>
+        <Text
+          strong
+          style={{
+            color: "#33264F",
+            overflowWrap: "anywhere",
+          }}
+        >
           {title}
         </Text>
       ),
     },
-
-    {
-      title: "Description",
-      dataIndex: "description",
-      key: "description",
-      render: (description) => description || "-",
-    },
-
-    {
-      title: "Category",
-      dataIndex: "category",
-      key: "category",
-    },
-
     {
       title: "Due Date",
       dataIndex: "dueDate",
       key: "dueDate",
+      width: isMobile ? 110 : 160,
+      render: (date) => date || "-",
     },
-
-    {
-      title: "Priority",
-      dataIndex: "priority",
-      key: "priority",
-      render: (priority) => (
-        <Tag
-          color={
-            priority === "High"
-              ? "red"
-              : priority === "Medium"
-              ? "orange"
-              : "green"
-          }
-        >
-          {priority}
-        </Tag>
-      ),
-    },
-
     {
       title: "Status",
       dataIndex: "status",
       key: "status",
-      render: (status) => (
-        <Tag
-          color={
-            status === "Completed"
-              ? "success"
-              : status === "Pending"
-              ? "warning"
-              : "processing"
-          }
-        >
-          {status}
-        </Tag>
-      ),
-    },
-
-    // NEW ATTACHMENTS COLUMN
-    {
-      title: "Attachments",
-      dataIndex: "attachments",
-      key: "attachments",
-
-      render: (attachments, record) => {
-
-        if (!attachments || attachments.length === 0) {
-          return (
-            <Text type="secondary">
-              No files
-            </Text>
-          );
-        }
-
-        return (
-          <Space direction="vertical" size={4}>
-
-            {attachments.map((attachment, index) => (
-              <Button
-                key={attachment.stored_name || index}
-                type="link"
-                icon={
-                  attachment.file_type === "application/pdf"
-                    ? <FilePdfOutlined />
-                    : <PaperClipOutlined />
-                }
-                onClick={() =>
-                  handleOpenAttachment(record, attachment)
-                }
-                style={{
-                  padding: 0,
-                  height: "auto",
-                  color: "#8B6FD6",
-                }}
-              >
-                {attachment.original_name}
-              </Button>
-            ))}
-
-          </Space>
-        );
-      },
-    },
-
-    {
-      title: "Actions",
-      key: "actions",
-
-      render: (_, record) => (
-        <Space size="middle">
-
-          <Button
-            type="text"
-            icon={<EditOutlined />}
-            style={{ color: "#8B6FD6" }}
-            onClick={() => openEditModal(record)}
-          />
-
-          <Popconfirm
-            title="Delete this task?"
-            description="Are you sure you want to delete this task?"
-            onConfirm={() => handleDeleteTask(record.id)}
-            okText="Yes"
-            cancelText="No"
-          >
-            <Button
-              type="text"
-              danger
-              icon={<DeleteOutlined />}
-            />
-          </Popconfirm>
-
-        </Space>
-      ),
+      width: isMobile ? 115 : 150,
+      render: (status) => getStatusTag(status),
     },
   ];
 
@@ -523,11 +518,8 @@ function MyTasks() {
         background: "#FAF8FF",
       }}
     >
-
-      {/* SIDEBAR */}
       <Sidebar />
 
-      {/* MAIN CONTENT */}
       <Layout
         style={{
           background: "#FAF8FF",
@@ -535,9 +527,13 @@ function MyTasks() {
           minWidth: 0,
         }}
       >
-
-        <Content style={{ padding: 20 }}>
-
+        <Content
+          style={{
+            padding: isMobile ? 12 : 20,
+            paddingTop: isMobile ? 65 : 20,
+            minWidth: 0,
+          }}
+        >
           {/* PAGE HEADER */}
           <div
             style={{
@@ -549,7 +545,6 @@ function MyTasks() {
               marginBottom: 30,
             }}
           >
-
             <div>
               <Title
                 level={2}
@@ -577,7 +572,6 @@ function MyTasks() {
             >
               Add Task
             </Button>
-
           </div>
 
           {/* TASK TABLE */}
@@ -588,7 +582,6 @@ function MyTasks() {
               boxShadow: "0 4px 15px rgba(0,0,0,0.04)",
             }}
           >
-
             {/* SEARCH AND FILTER */}
             <Space
               wrap
@@ -597,20 +590,33 @@ function MyTasks() {
                 width: "100%",
               }}
             >
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={handleRefresh}
+                loading={loading || categoryLoading}
+              >
+                Refresh
+              </Button>
 
               <Input
                 placeholder="Search tasks..."
                 prefix={<SearchOutlined />}
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                style={{ width: 250 }}
+                style={{
+                  width: isMobile ? "100%" : 250,
+                  maxWidth: "100%",
+                }}
                 allowClear
               />
 
               <Select
                 value={filterStatus}
                 onChange={setFilterStatus}
-                style={{ width: 160 }}
+                style={{
+                  width: isMobile ? "100%" : 160,
+                  maxWidth: "100%",
+                }}
                 options={[
                   { label: "All Tasks", value: "All" },
                   { label: "Pending", value: "Pending" },
@@ -618,7 +624,6 @@ function MyTasks() {
                   { label: "Completed", value: "Completed" },
                 ]}
               />
-
             </Space>
 
             <Table
@@ -627,43 +632,362 @@ function MyTasks() {
               rowKey="id"
               loading={loading}
               pagination={{
-                pageSize: 5,
+                pageSize: 10,
                 showSizeChanger: false,
               }}
-              scroll={{ x: "max-content" }}
+              tableLayout="fixed"
+              onRow={(record) => ({
+                onClick: () => openTaskDetails(record),
+                style: {
+                  cursor: "pointer",
+                },
+              })}
             />
-
           </Card>
 
-          {/* ADD / EDIT MODAL */}
-          <Modal
-            title={editingTask ? "Edit Task" : "Add New Task"}
-            open={isModalOpen}
+          {/* TASK DETAILS AND EDIT DRAWER */}
+          <Drawer
+            title={
+              isDrawerEdit ? "Edit Task" : "Task Details"
+            }
+            placement="right"
+            width={screens.md ? 520 : "100%"}
+            open={isDetailsOpen}
+            onClose={() => {
+              setIsDetailsOpen(false);
+              setIsDrawerEdit(false);
+              setEditingTask(null);
+              setSelectedFiles([]);
+              drawerForm.resetFields();
+            }}
+          >
+            {selectedTask && (
+              <>
+                {isDrawerEdit ? (
+                  <>
+                    <Form
+                      form={drawerForm}
+                      layout="vertical"
+                    >
+                      <Form.Item
+                        label="Task Name"
+                        name="title"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please enter task name",
+                          },
+                          {
+                            min: 2,
+                            message: "Task name must contain at least 2 characters",
+                          },
+                        ]}
+                      >
+                        <Input placeholder="Enter task name" />
+                      </Form.Item>
 
+                      <Form.Item
+                        label="Description"
+                        name="description"
+                      >
+                        <Input.TextArea
+                          rows={3}
+                          placeholder="Enter task description"
+                        />
+                      </Form.Item>
+
+                      <Form.Item
+                        label="Category"
+                        name="category_id"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please select a category",
+                          },
+                        ]}
+                      >
+                        <Select
+                          placeholder="Select a category"
+                          loading={categoryLoading}
+                          options={categories.map((category) => ({
+                            label: category.name,
+                            value: category._id,
+                          }))}
+                          showSearch
+                          optionFilterProp="label"
+                          notFoundContent="No categories available"
+                        />
+                      </Form.Item>
+
+                      <Form.Item
+                        label="Due Date"
+                        name="dueDate"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please select due date",
+                          },
+                        ]}
+                      >
+                        <DatePicker
+                          style={{ width: "100%" }}
+                          format="YYYY-MM-DD"
+                        />
+                      </Form.Item>
+
+                      <Form.Item
+                        label="Priority"
+                        name="priority"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please select priority",
+                          },
+                        ]}
+                      >
+                        <Select
+                          options={[
+                            { label: "High", value: "High" },
+                            { label: "Medium", value: "Medium" },
+                            { label: "Low", value: "Low" },
+                          ]}
+                        />
+                      </Form.Item>
+
+                      <Form.Item
+                        label="Status"
+                        name="status"
+                        rules={[
+                          {
+                            required: true,
+                            message: "Please select status",
+                          },
+                        ]}
+                      >
+                        <Select
+                          options={[
+                            { label: "Pending", value: "Pending" },
+                            { label: "In Progress", value: "In Progress" },
+                            { label: "Completed", value: "Completed" },
+                          ]}
+                        />
+                      </Form.Item>
+
+                      <Form.Item label="Attachments">
+                        {editingTask?.attachments
+  ?.filter(
+    (attachment) =>
+      !removedAttachments.includes(attachment.stored_name)
+  )
+  .map((attachment) => (
+    <Space key={attachment.stored_name}>
+      <Text>{attachment.original_name}</Text>
+
+      <Button
+        danger
+        type="link"
+        onClick={() =>
+          setRemovedAttachments((previous) => [
+            ...previous,
+            attachment.stored_name,
+          ])
+        }
+      >
+        Delete
+      </Button>
+    </Space>
+  ))}
+                        <Upload
+                          multiple
+                          beforeUpload={(file) => {
+                            setSelectedFiles((previous) => [
+                              ...previous,
+                              file,
+                            ]);
+
+                            return false;
+                          }}
+                          onRemove={(file) => {
+                            setSelectedFiles((previous) =>
+                              previous.filter(
+                                (item) => item.uid !== file.uid
+                              )
+                            );
+                          }}
+                          fileList={selectedFiles.map((file) => ({
+                            uid: file.uid,
+                            name: file.name,
+                            status: "done",
+                          }))}
+                        >
+                          <Button icon={<UploadOutlined />}>
+                            Select Files
+                          </Button>
+                        </Upload>
+
+                        <Text
+                          type="secondary"
+                          style={{ fontSize: 12 }}
+                        >
+                          Maximum file size: 10 MB
+                        </Text>
+                      </Form.Item>
+                    </Form>
+
+                    <Space
+                      style={{
+                        width: "100%",
+                        marginTop: 12,
+                        justifyContent: "flex-end",
+                      }}
+                    >
+                      <Button onClick={cancelDrawerEdit}>
+                        Cancel
+                      </Button>
+
+                      <Button
+                        type="primary"
+                        icon={<EditOutlined />}
+                        onClick={() => handleSaveTask("drawer")}
+                        style={{ background: "#8B6FD6" }}
+                      >
+                        Save Changes
+                      </Button>
+                    </Space>
+                  </>
+                ) : (
+                  <>
+                    <Title
+                      level={4}
+                      style={{
+                        color: "#33264F",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {selectedTask.title}
+                    </Title>
+
+                    <Descriptions
+                      column={1}
+                      bordered
+                      size="small"
+                    >
+                      <Descriptions.Item label="Description">
+                        {selectedTask.description || "-"}
+                      </Descriptions.Item>
+
+                      <Descriptions.Item label="Category">
+                        {selectedTask.category}
+                      </Descriptions.Item>
+
+                      <Descriptions.Item label="Due Date">
+                        {selectedTask.dueDate || "-"}
+                      </Descriptions.Item>
+
+                      <Descriptions.Item label="Priority">
+                        {getPriorityTag(selectedTask.priority)}
+                      </Descriptions.Item>
+
+                      <Descriptions.Item label="Status">
+                        {getStatusTag(selectedTask.status)}
+                      </Descriptions.Item>
+
+                      <Descriptions.Item label="Attachments">
+                        {selectedTask.attachments?.length > 0 ? (
+                          <Space direction="vertical">
+                            {selectedTask.attachments.map(
+                              (attachment, index) => (
+                                <Button
+                                  key={attachment.stored_name || index}
+                                  type="link"
+                                  icon={
+                                    attachment.file_type === "application/pdf"
+                                      ? <FilePdfOutlined />
+                                      : <PaperClipOutlined />
+                                  }
+                                  onClick={() =>
+                                    handleOpenAttachment(
+                                      selectedTask,
+                                      attachment
+                                    )
+                                  }
+                                  style={{
+                                    padding: 0,
+                                    whiteSpace: "normal",
+                                    textAlign: "left",
+                                  }}
+                                >
+                                  {attachment.original_name}
+                                </Button>
+                              )
+                            )}
+                          </Space>
+                        ) : (
+                          <Text type="secondary">
+                            No files attached
+                          </Text>
+                        )}
+                      </Descriptions.Item>
+                    </Descriptions>
+
+                    <Space
+                      style={{
+                        width: "100%",
+                        marginTop: 24,
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Popconfirm
+                        title="Delete this task?"
+                        description="Are you sure you want to delete this task?"
+                        onConfirm={() =>
+                          handleDeleteTask(selectedTask.id)
+                        }
+                        okText="Yes"
+                        cancelText="No"
+                      >
+                        <Button danger icon={<DeleteOutlined />}>
+                          Delete
+                        </Button>
+                      </Popconfirm>
+
+                      <Button
+                        type="primary"
+                        icon={<EditOutlined />}
+                        onClick={openDrawerEdit}
+                        style={{ background: "#8B6FD6" }}
+                      >
+                        Edit Task
+                      </Button>
+                    </Space>
+                  </>
+                )}
+              </>
+            )}
+          </Drawer>
+
+          {/* ADD TASK MODAL */}
+          <Modal
+            title="Add New Task"
+            open={isModalOpen}
+            width={isMobile ? "calc(100vw - 24px)" : 520}
             onCancel={() => {
               setIsModalOpen(false);
-              setEditingTask(null);
               setSelectedFiles([]);
               form.resetFields();
             }}
-
-            onOk={handleSaveTask}
-
-            okText={editingTask ? "Update Task" : "Add Task"}
-
+            onOk={() => handleSaveTask("modal")}
+            okText="Add Task"
             okButtonProps={{
               style: { background: "#8B6FD6" },
             }}
-
             destroyOnHidden
           >
-
             <Form
               form={form}
               layout="vertical"
               style={{ marginTop: 20 }}
             >
-
               <Form.Item
                 label="Task Name"
                 name="title"
@@ -693,7 +1017,7 @@ function MyTasks() {
 
               <Form.Item
                 label="Category"
-                name="category"
+                name="category_id"
                 rules={[
                   {
                     required: true,
@@ -706,7 +1030,7 @@ function MyTasks() {
                   loading={categoryLoading}
                   options={categories.map((category) => ({
                     label: category.name,
-                    value: category.name,
+                    value: category._id,
                   }))}
                   showSearch
                   optionFilterProp="label"
@@ -770,10 +1094,8 @@ function MyTasks() {
 
               {/* FILE UPLOAD */}
               <Form.Item label="Attachments">
-
                 <Upload
                   multiple
-
                   beforeUpload={(file) => {
                     setSelectedFiles((previous) => [
                       ...previous,
@@ -782,7 +1104,6 @@ function MyTasks() {
 
                     return false;
                   }}
-
                   onRemove={(file) => {
                     setSelectedFiles((previous) =>
                       previous.filter(
@@ -790,18 +1111,15 @@ function MyTasks() {
                       )
                     );
                   }}
-
                   fileList={selectedFiles.map((file) => ({
                     uid: file.uid,
                     name: file.name,
                     status: "done",
                   }))}
                 >
-
                   <Button icon={<UploadOutlined />}>
                     Select Files
                   </Button>
-
                 </Upload>
 
                 <Text
@@ -810,17 +1128,11 @@ function MyTasks() {
                 >
                   Maximum file size: 10 MB
                 </Text>
-
               </Form.Item>
-
             </Form>
-
           </Modal>
-
         </Content>
-
       </Layout>
-
     </Layout>
   );
 }

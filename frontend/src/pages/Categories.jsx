@@ -13,8 +13,6 @@ import {
   Popconfirm,
   message,
   Table,
-  Tag,
-  ColorPicker,
 } from "antd";
 
 import {
@@ -22,6 +20,7 @@ import {
   EditOutlined,
   DeleteOutlined,
   SearchOutlined,
+  ReloadOutlined,
 } from "@ant-design/icons";
 
 import Sidebar from "../components/Sidebar";
@@ -47,8 +46,7 @@ function Categories() {
   const [editingCategory, setEditingCategory] = useState(null);
 
   const [categoryName, setCategoryName] = useState("");
-  const [categoryColor, setCategoryColor] = useState("#8B6FD6");
-
+  
   // GET ALL CATEGORIES
   const fetchCategories = async () => {
     try {
@@ -74,7 +72,7 @@ function Categories() {
   const openAddModal = () => {
     setEditingCategory(null);
     setCategoryName("");
-    setCategoryColor("#8B6FD6");
+    
     setIsModalOpen(true);
   };
 
@@ -82,7 +80,7 @@ function Categories() {
   const handleEditCategory = (category) => {
     setEditingCategory(category);
     setCategoryName(category.name);
-    setCategoryColor(category.color || "#8B6FD6");
+    
     setIsModalOpen(true);
   };
 
@@ -94,32 +92,45 @@ function Categories() {
     }
 
     const categoryData = {
-      name: categoryName.trim(),
-      color: categoryColor,
+      name: categoryName.trim(),      
     };
 
     try {
       setSaving(true);
 
       if (editingCategory) {
-        await updateCategory(
-          editingCategory._id,
-          categoryData
-        );
+  await updateCategory(
+    editingCategory._id,
+    categoryData
+  );
 
-        message.success("Category updated successfully");
-      } else {
-        await createCategory(categoryData);
+  // Update the existing category in React state
+  setCategories((previousCategories) =>
+    previousCategories.map((item) =>
+      item._id === editingCategory._id
+        ? { ...item, ...categoryData }
+        : item
+    )
+  );
 
-        message.success("Category created successfully");
-      }
+  message.success("Category updated successfully");
 
+} else {
+  const response = await createCategory(categoryData);
+
+  // Add the newly created category immediately
+  setCategories((previousCategories) => [
+    ...previousCategories,
+    response.category
+  ]);
+
+  message.success("Category created successfully");
+}
       setIsModalOpen(false);
       setEditingCategory(null);
       setCategoryName("");
-      setCategoryColor("#8B6FD6");
 
-      await fetchCategories();
+      
 
     } catch (error) {
       message.error(
@@ -156,13 +167,14 @@ function Categories() {
     {
       title: "S.No",
       key: "serialNumber",
-      width: 80,
+      width: 65,
       render: (_, __, index) => index + 1,
     },
     {
       title: "Category Name",
       dataIndex: "name",
       key: "name",
+      width: 200,
       render: (name) => (
         <Text strong style={{ color: "#33264F" }}>
           {name}
@@ -173,7 +185,7 @@ function Categories() {
     {
       title: "Actions",
       key: "actions",
-      width: 150,
+      width: 100,
       render: (_, record) => (
         <Space>
           <Button
@@ -304,14 +316,24 @@ function Categories() {
                 Category List
               </Title>
 
-              <Input
-                placeholder="Search categories..."
-                prefix={<SearchOutlined />}
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                allowClear
-                style={{ width: 250 }}
-              />
+              <Space>
+  <Button
+    icon={<ReloadOutlined />}
+    onClick={fetchCategories}
+    loading={loading}
+  >
+    Refresh
+  </Button>
+
+  <Input
+    placeholder="Search categories..."
+    prefix={<SearchOutlined />}
+    value={searchText}
+    onChange={(e) => setSearchText(e.target.value)}
+    allowClear
+    style={{ width: 250 }}
+  />
+</Space>
             </div>
 
             <Table
@@ -320,7 +342,7 @@ function Categories() {
               rowKey="_id"
               loading={loading}
               pagination={{
-                pageSize: 5,
+                pageSize: 10,
                 showSizeChanger: false,
               }}
               locale={{

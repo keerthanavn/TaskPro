@@ -1,0 +1,3 @@
+category live data display 
+category id shown
+subType: "00" → Generic binary data.

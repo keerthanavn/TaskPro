@@ -1,9 +1,9 @@
-
-
 import os
+import shutil
 from datetime import date
 from typing import Literal
-
+from bson import ObjectId
+from bson.errors import InvalidId
 from fastapi import (
     APIRouter,
     HTTPException,
@@ -14,29 +14,53 @@ from fastapi import (
     Form
 )
 from fastapi.responses import FileResponse
-
-from bson import ObjectId
-from bson.errors import InvalidId
-
-from app.database import tasks_collection
+from app.database import tasks_collection, categories_collection
 from app.utils.auth import get_current_user
 from app.utils.file_upload import save_task_file
-
-
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
-
 UPLOAD_FOLDER = "uploads/task_files"
-
-
 # Convert MongoDB values into JSON-friendly values
 def serialize_task(task):
     task["_id"] = str(task["_id"])
     task["user_id"] = str(task["user_id"])
+
+    if "category_id" in task:
+        task["category_id"] = str(task["category_id"])
+
     return task
+# Get a safe local attachment path.
+# Supports both new task-wise folders and older common-folder uploads.
+def get_attachment_path(attachment, task_id=None):
+    root_folder = os.path.abspath(UPLOAD_FOLDER)
 
+    stored_name = attachment.get("stored_name", "")
 
-# Save multiple uploaded files
-def save_attachments(files):
+    if not stored_name or os.path.basename(stored_name) != stored_name:
+        return None
+
+    saved_path = attachment.get("file_path")
+
+    if saved_path:
+        file_path = os.path.abspath(saved_path)
+    elif task_id:
+        file_path = os.path.abspath(
+            os.path.join(UPLOAD_FOLDER, str(task_id), stored_name)
+        )
+    else:
+        file_path = os.path.abspath(
+            os.path.join(UPLOAD_FOLDER, stored_name)
+        )
+
+    # Prevent paths outside the task_files directory
+    try:
+        if os.path.commonpath([root_folder, file_path]) != root_folder:
+            return None
+    except ValueError:
+        return None
+
+    return file_path
+# Save multiple uploaded files for one task
+def save_attachments(files, task_id):
     attachments = []
 
     try:
@@ -44,61 +68,91 @@ def save_attachments(files):
             if not file.filename:
                 continue
 
-            attachment = save_task_file(file)
+            attachment = save_task_file(file, str(task_id))
             attachments.append(attachment)
 
     except Exception:
-        remove_attachment_files(attachments)
+        remove_attachment_files(attachments, task_id)
         raise
 
     return attachments
-
-
 # Delete attachment files from local storage
-def remove_attachment_files(attachments):
+def remove_attachment_files(attachments, task_id=None):
     for attachment in attachments:
-        stored_name = attachment.get("stored_name", "")
+        file_path = get_attachment_path(attachment, task_id)
 
-        # Only allow a filename, not a directory path
-        if os.path.basename(stored_name) != stored_name:
-            continue
-
-        file_path = os.path.join(UPLOAD_FOLDER, stored_name)
-
-        if os.path.isfile(file_path):
+        if file_path and os.path.isfile(file_path):
             os.remove(file_path)
-
-
 # CREATE TASK
 @router.post("/", status_code=http_status.HTTP_201_CREATED)
 def create_task(
     title: str = Form(..., min_length=2),
     description: str = Form(""),
-    category: str = Form(...),
+    category_id: str = Form(...),
     due_date: date = Form(...),
     priority: Literal["High", "Medium", "Low"] = Form("Medium"),
     status_value: Literal["Pending", "In Progress", "Completed"] = Form("Pending"),
     files: list[UploadFile] = File(default=[]),
     current_user: dict = Depends(get_current_user)
 ):
+    if not ObjectId.is_valid(category_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid category ID"
+        )
+
+    category_object_id = ObjectId(category_id)
+
+    category_exists = categories_collection.find_one({
+        "_id": category_object_id,
+        "user_id": current_user["_id"]
+    })
+
+    if not category_exists:
+        raise HTTPException(
+            status_code=404,
+            detail="Category not found"
+        )
+
+   # First create the task to obtain its MongoDB ID
     task_data = {
         "title": title,
         "description": description,
-        "category": category,
+        "category_id": category_object_id,
         "due_date": due_date.isoformat(),
         "priority": priority,
         "status": status_value,
         "user_id": current_user["_id"],
         "attachments": []
     }
-
-    attachments = save_attachments(files)
-    task_data["attachments"] = attachments
-
+    result = tasks_collection.insert_one(task_data)
+    task_id = str(result.inserted_id)
     try:
-        result = tasks_collection.insert_one(task_data)
+        # Save attachments inside this task's folder
+        attachments = save_attachments(files, task_id)
+        tasks_collection.update_one(
+            {
+                "_id": result.inserted_id,
+                "user_id": current_user["_id"]
+            },
+            {
+                "$set": {
+                    "attachments": attachments
+                }
+            }
+        )
+
     except Exception:
-        remove_attachment_files(attachments)
+        tasks_collection.delete_one({
+            "_id": result.inserted_id,
+            "user_id": current_user["_id"]
+        })
+
+        task_folder = os.path.join(UPLOAD_FOLDER, task_id)
+
+        if os.path.isdir(task_folder):
+            shutil.rmtree(task_folder, ignore_errors=True)
+
         raise
 
     created_task = tasks_collection.find_one({
@@ -113,18 +167,35 @@ def create_task(
 
 
 # GET ALL TASKS
+
+# GET ALL TASKS - Only list information
 @router.get("/")
 def get_all_tasks(
     current_user: dict = Depends(get_current_user)
 ):
     tasks = list(
-        tasks_collection.find({
-            "user_id": current_user["_id"]
-        })
+        tasks_collection.find(
+            {"user_id": current_user["_id"]},
+            {
+                "title": 1,
+                "due_date": 1,
+                "status": 1,
+                "category_id": 1
+            }
+        )
     )
 
-    return [serialize_task(task) for task in tasks]
-
+    return [
+        {
+            "_id": str(task["_id"]),
+            "title": task.get("title"),
+            "due_date": task.get("due_date"),
+            "status": task.get("status"),
+            "category_id": str(task["category_id"])
+            if task.get("category_id") else None
+        }
+        for task in tasks
+    ]
 
 # GET ONE TASK
 @router.get("/{task_id}")
@@ -153,6 +224,43 @@ def get_task(
 
     return serialize_task(task)
 
+# GET TASK FOR EDITING
+@router.get("/{task_id}/edit")
+def get_task_for_edit(
+    task_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    try:
+        object_id = ObjectId(task_id)
+    except InvalidId:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid task ID"
+        )
+
+    task = tasks_collection.find_one({
+        "_id": object_id,
+        "user_id": current_user["_id"]
+    })
+
+    if not task:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    return {
+        "id": str(task["_id"]),
+        "title": task.get("title"),
+        "description": task.get("description", ""),
+        "category_id": str(task["category_id"]),
+        "due_date": task.get("due_date"),
+        "priority": task.get("priority"),
+        "status": task.get("status"),
+        "attachments": task.get("attachments", [])
+    }
+
+
 
 # UPDATE TASK
 @router.put("/{task_id}")
@@ -160,7 +268,7 @@ def update_task(
     task_id: str,
     title: str | None = Form(None),
     description: str | None = Form(None),
-    category: str | None = Form(None),
+    category_id: str | None = Form(None),
     due_date: date | None = Form(None),
     priority: Literal["High", "Medium", "Low"] | None = Form(None),
     status_value: Literal["Pending", "In Progress", "Completed"] | None = Form(None),
@@ -195,13 +303,33 @@ def update_task(
                 status_code=400,
                 detail="Title must contain at least 2 characters"
             )
+
         update_data["title"] = title
 
     if description is not None:
         update_data["description"] = description
 
-    if category is not None:
-        update_data["category"] = category
+    if category_id is not None:
+        if not ObjectId.is_valid(category_id):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid category ID"
+            )
+
+        category_object_id = ObjectId(category_id)
+
+        category_exists = categories_collection.find_one({
+            "_id": category_object_id,
+            "user_id": current_user["_id"]
+        })
+
+        if not category_exists:
+            raise HTTPException(
+                status_code=404,
+                detail="Category not found"
+            )
+
+        update_data["category_id"] = category_object_id
 
     if due_date is not None:
         update_data["due_date"] = due_date.isoformat()
@@ -225,24 +353,37 @@ def update_task(
         if attachment.get("stored_name") not in remove_attachments
     ]
 
-    # Save newly uploaded attachments
-    new_attachments = save_attachments(files)
+    # Save new attachments inside the same task folder
+    new_attachments = save_attachments(files, task_id)
 
     update_data["attachments"] = (
         remaining_attachments + new_attachments
     )
 
-    tasks_collection.update_one(
-        {
-            "_id": object_id,
-            "user_id": current_user["_id"]
-        },
-        {"$set": update_data}
-    )
-
-    # Remove local files only after MongoDB update succeeds
     try:
-        remove_attachment_files(removed_attachments)
+        result = tasks_collection.update_one(
+            {
+                "_id": object_id,
+                "user_id": current_user["_id"]
+            },
+            {
+                "$set": update_data
+            }
+        )
+
+        if result.matched_count == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="Task not found"
+            )
+
+    except Exception:
+        remove_attachment_files(new_attachments, task_id)
+        raise
+
+    # Remove old files after the MongoDB update succeeds
+    try:
+        remove_attachment_files(removed_attachments, task_id)
     except OSError:
         pass
 
@@ -291,15 +432,15 @@ def download_attachment(
         None
     )
 
-    if not attachment or os.path.basename(stored_name) != stored_name:
+    if not attachment:
         raise HTTPException(
             status_code=404,
             detail="Attachment not found"
         )
 
-    file_path = os.path.join(UPLOAD_FOLDER, stored_name)
+    file_path = get_attachment_path(attachment, task_id)
 
-    if not os.path.isfile(file_path):
+    if not file_path or not os.path.isfile(file_path):
         raise HTTPException(
             status_code=404,
             detail="File not found on server"
@@ -307,7 +448,7 @@ def download_attachment(
 
     return FileResponse(
         file_path,
-        filename=attachment["original_name"],
+        filename=attachment.get("original_name", stored_name),
         media_type=attachment.get("file_type") or "application/octet-stream"
     )
 
@@ -342,6 +483,21 @@ def delete_task(
         "user_id": current_user["_id"]
     })
 
-    remove_attachment_files(task.get("attachments", []))
+    # Delete attachment files
+    remove_attachment_files(
+        task.get("attachments", []),
+        task_id
+    )
 
-    return {"message": "Task deleted successfully"}
+    # Delete the complete task folder
+    task_folder = os.path.join(
+        UPLOAD_FOLDER,
+        task_id
+    )
+
+    if os.path.isdir(task_folder):
+        shutil.rmtree(task_folder, ignore_errors=True)
+
+    return {
+        "message": "Task deleted successfully"
+    }

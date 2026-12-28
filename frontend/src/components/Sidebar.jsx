@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 
 import {
   AppstoreOutlined,
@@ -7,9 +8,10 @@ import {
   SettingOutlined,
   LogoutOutlined,
   TagsOutlined,
+  MenuOutlined,
 } from "@ant-design/icons";
 
-import { Typography, Menu } from "antd";
+import { Typography, Menu, Button, Drawer, Grid } from "antd";
 
 import { useNavigate, useLocation } from "react-router-dom";
 
@@ -21,7 +23,14 @@ function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Sidebar menu items
+  // Control mobile drawer
+  const [open, setOpen] = useState(false);
+
+  // Detect screen size
+
+  const screens = Grid.useBreakpoint();
+  const isCompact = screens.lg === false;
+
   const menuItems = [
     {
       key: "dashboard",
@@ -50,7 +59,6 @@ function Sidebar() {
     },
   ];
 
-  // Identify the currently active page
   const selectedKey =
     location.pathname === "/dashboard"
       ? "dashboard"
@@ -64,6 +72,83 @@ function Sidebar() {
       ? "settings"
       : "";
 
+  // Navigate to selected page
+  const handleMenuClick = ({ key }) => {
+    const routes = {
+      dashboard: "/dashboard",
+      tasks: "/tasks",
+      calendar: "/calendar",
+      categories: "/categories",
+      settings: "/settings",
+    };
+
+    navigate(routes[key]);
+    setOpen(false);
+  };
+
+  // Reusable menu content
+  const sidebarContent = (
+    <>
+      <Menu
+        mode="inline"
+        selectedKeys={[selectedKey]}
+        items={menuItems}
+        onClick={handleMenuClick}
+        style={{ border: "none" }}
+      />
+
+      <div style={{ marginTop: 40 }}>
+        <Menu
+          mode="inline"
+          selectable={false}
+          items={[
+            {
+              key: "logout",
+              icon: <LogoutOutlined />,
+              label: "Logout",
+            },
+          ]}
+          onClick={() => navigate("/login")}
+          style={{ border: "none" }}
+        />
+      </div>
+    </>
+  );
+
+  // MOBILE SIDEBAR
+  if (isCompact) {
+    return (
+      <>
+        <Button
+          icon={<MenuOutlined />}
+          onClick={() => setOpen(true)}
+          style={{
+            position: "fixed",
+            top: 15,
+            left: 15,
+            zIndex: 1000,
+            color: primaryColor,
+          }}
+        />
+
+        <Drawer
+          title={
+            <Title level={4} style={{ color: primaryColor, margin: 0 }}>
+              TaskPro
+            </Title>
+          }
+          placement="left"
+          width={250}
+          open={open}
+          onClose={() => setOpen(false)}
+        >
+          {sidebarContent}
+        </Drawer>
+      </>
+    );
+  }
+
+  // DESKTOP SIDEBAR
   return (
     <div
       style={{
@@ -82,7 +167,6 @@ function Sidebar() {
         overflowY: "auto",
       }}
     >
-      {/* LOGO */}
       <Title
         level={3}
         style={{
@@ -94,55 +178,7 @@ function Sidebar() {
         TaskPro
       </Title>
 
-      {/* MAIN MENU */}
-      <Menu
-        mode="inline"
-        selectedKeys={[selectedKey]}
-        items={menuItems}
-        onClick={({ key }) => {
-          if (key === "dashboard") {
-            navigate("/dashboard");
-          }
-
-          if (key === "tasks") {
-            navigate("/tasks");
-          }
-
-          if (key === "calendar") {
-            navigate("/calendar");
-          }
-
-          if (key === "categories") {
-            navigate("/categories");
-          }
-
-          if (key === "settings") {
-            navigate("/settings");
-          }
-        }}
-        style={{
-          border: "none",
-        }}
-      />
-
-      {/* LOGOUT */}
-      <div style={{ marginTop: 40 }}>
-        <Menu
-          mode="inline"
-          selectable={false}
-          items={[
-            {
-              key: "logout",
-              icon: <LogoutOutlined />,
-              label: "Logout",
-            },
-          ]}
-          onClick={() => navigate("/login")}
-          style={{
-            border: "none",
-          }}
-        />
-      </div>
+      {sidebarContent}
     </div>
   );
 }

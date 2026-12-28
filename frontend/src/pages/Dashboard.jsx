@@ -12,6 +12,7 @@ import {
   message,
   Spin,
   Empty,
+  Grid,
 } from "antd";
 
 
@@ -28,7 +29,9 @@ const { Content } = Layout;
 const { Title, Text } = Typography;
 
 function Dashboard() {
+  const screens = Grid.useBreakpoint();
 
+  const isMobile = !screens.md;
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -60,6 +63,7 @@ function Dashboard() {
     <Layout
       style={{
         minHeight: "100vh",
+        width: "100%",
         background: "#FAF8FF",
         display: "flex",
         flexDirection: "row",
@@ -76,16 +80,18 @@ function Dashboard() {
         style={{
           background: "#FAF8FF",
           minWidth: 0,
-          flex: 1,
+          width: 0,
+          flex: "1 1 0%",
         }}
       >
 
         <Content
-          style={{
-            padding: "35px",
-          }}
-        >
-
+  style={{
+    padding: isMobile ? "16px" : "35px",
+    minWidth: 0,
+    width: "100%",
+  }}
+>
           {/* HEADER */}
 
           <DashboardHeader />

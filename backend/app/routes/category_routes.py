@@ -40,10 +40,17 @@ def create_category(
     # Save category in MongoDB
     result = categories_collection.insert_one(category_data)
 
+    created_category = categories_collection.find_one({
+    "_id": result.inserted_id
+})
+
+    created_category["_id"] = str(created_category["_id"])
+    created_category["user_id"] = str(created_category["user_id"])
+
     return {
-        "message": "Category created successfully",
-        "category_id": str(result.inserted_id)
-    }
+    "message": "Category created successfully",
+    "category": created_category
+}
 
 
 # GET ALL CATEGORIES
