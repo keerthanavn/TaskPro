@@ -2,6 +2,7 @@
 
 import io
 import os
+import unicodedata
 import zipfile
 from functools import lru_cache
 
@@ -140,4 +141,5 @@ def extract_text(file: UploadFile) -> str:
     if not text:
         _reject("No readable text was found in this file", 422)
 
-    return text
+    # PDFs often store "fi" and similar as single characters
+    return unicodedata.normalize("NFKC", text)

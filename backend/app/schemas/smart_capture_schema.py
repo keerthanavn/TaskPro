@@ -12,6 +12,8 @@ MAX_TEXT_LENGTH = 100_000
 # Shape Claude must return. Every optional detail is nullable so that
 # nothing has to be made up when the source does not mention it.
 class ExtractedTask(BaseModel):
+    # The sentence or line this task came from, used to check the details
+    source: str
     title: str
     description: str
     due_date: str | None

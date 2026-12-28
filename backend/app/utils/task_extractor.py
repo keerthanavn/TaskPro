@@ -33,6 +33,7 @@ MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-6")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
 OLLAMA_CONTEXT = 16384
+OLLAMA_MAX_REPLY = 2500
 # Longer content would not fit the local model's context and be cut off silently
 OLLAMA_MAX_LENGTH = 30_000
 
@@ -45,6 +46,7 @@ DATE_WORDS = re.compile(
     r"\d{1,4}[/.-]\d{1,2}|today|tonight|tomorrow|week|month|year|\bday"
     r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
     r"|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? ?\d"
+    r"|\d ?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
     r"|\d(st|nd|rd|th)\b|\b(eod|eow)\b",
     re.I,
 )
@@ -56,6 +58,7 @@ Create one task for each distinct action the content asks someone to do. \
 Return an empty list if there is no action to take.
 
 For each task:
+- source: the whole sentence or line the task comes from, copied exactly.
 - title: a short action phrase.
 - description: the relevant detail from the content, or an empty string.
 - due_date: YYYY-MM-DD, only if the content states a date or a relative time \
@@ -131,7 +134,12 @@ def _call_ollama(prompt: str) -> ExtractionResult:
         "stream": False,
         # Restricts the reply to this JSON shape
         "format": ExtractionResult.model_json_schema(),
-        "options": {"temperature": 0, "num_ctx": OLLAMA_CONTEXT},
+        "options": {
+            "temperature": 0,
+            "num_ctx": OLLAMA_CONTEXT,
+            # Stops a small model that starts repeating itself
+            "num_predict": OLLAMA_MAX_REPLY,
+        },
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": prompt},
@@ -175,9 +183,14 @@ def _call_ollama(prompt: str) -> ExtractionResult:
 
 
 def _upcoming_days(today: date) -> str:
-    # Spelled out so that "next Friday" does not depend on the model's arithmetic
-    days = (today + timedelta(days=offset) for offset in range(1, 15))
+    # Spelled out so that "by Friday" does not depend on the model's arithmetic.
+    # One week only, so each weekday name appears exactly once.
+    days = (today + timedelta(days=offset) for offset in range(1, 8))
     return ", ".join(f"{day.strftime('%A')} {day.isoformat()}" for day in days)
+
+
+def _normalise(value: str) -> str:
+    return " ".join(value.split()).casefold()
 
 
 def _parse_date(value: str | None) -> date | None:
@@ -205,18 +218,26 @@ def extract_tasks(text: str, today: date, categories: list[dict]) -> list[TaskDr
 
     result = call_model(
         f"Today is {today.isoformat()} ({today.strftime('%A')}).\n"
-        f"The following days are: {_upcoming_days(today)}.\n"
+        f"Tomorrow is {(today + timedelta(days=1)).isoformat()}.\n"
+        f"Weekday names refer to these dates: {_upcoming_days(today)}.\n"
         f"The user's categories: {names}\n\n"
         f"<content>\n{text}\n</content>"
     )
 
     drafts = []
+    seen = set()
+    content = _normalise(text)
 
     for task in result.tasks:
         title = task.title.strip()
 
-        if not title:
+        # Small models sometimes repeat the same task over and over
+        identity = (_normalise(title), _normalise(task.description))
+
+        if not title or identity in seen:
             continue
+
+        seen.add(identity)
 
         match = by_name.get((task.category or "").strip().casefold())
 
@@ -225,11 +246,17 @@ def extract_tasks(text: str, today: date, categories: list[dict]) -> list[TaskDr
         category = task.category
 
         if local:
-            due_date = due_date if DATE_WORDS.search(text) else None
-            priority = priority if PRIORITY_WORDS.search(text) else None
+            # Only trust details that the task's own line actually mentions
+            source = _normalise(task.source)
 
-            if not match and category and category.casefold() not in text.casefold():
-                category = None
+            if source not in content:
+                source = ""
+
+            due_date = due_date if DATE_WORDS.search(source) else None
+            priority = priority if PRIORITY_WORDS.search(source) else None
+
+            if category and _normalise(category) not in source:
+                category, match = None, None
 
         drafts.append(
             TaskDraft(
