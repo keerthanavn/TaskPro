@@ -10,6 +10,8 @@ import {
   TagsOutlined,
   ThunderboltOutlined,
   MenuOutlined,
+  MessageOutlined,
+  BarChartOutlined,
 } from "@ant-design/icons";
 
 import { Typography, Menu, Button, Drawer, Grid } from "antd";
@@ -49,6 +51,27 @@ function Sidebar() {
       label: "Smart Capture",
     },
     {
+      key: "ask-taskpro",
+      icon: <MessageOutlined />,
+      label: "Ask TaskPro",
+    },
+    {
+      key: "reports",
+      icon: <BarChartOutlined />,
+      label: (
+        <span
+          style={{
+            display: "inline-block",
+            verticalAlign: "middle",
+            whiteSpace: "normal",
+            lineHeight: "18px",
+          }}
+        >
+          Productivity Reports
+        </span>
+      ),
+    },
+    {
       key: "calendar",
       icon: <CalendarOutlined />,
       label: "Calendar",
@@ -72,6 +95,10 @@ function Sidebar() {
       ? "tasks"
       : location.pathname === "/smart-capture"
       ? "smart-capture"
+      : location.pathname === "/ask-taskpro"
+      ? "ask-taskpro"
+      : location.pathname === "/reports"
+      ? "reports"
       : location.pathname === "/calendar"
       ? "calendar"
       : location.pathname === "/categories"
@@ -86,6 +113,8 @@ function Sidebar() {
       dashboard: "/dashboard",
       tasks: "/tasks",
       "smart-capture": "/smart-capture",
+      "ask-taskpro": "/ask-taskpro",
+      reports: "/reports",
       calendar: "/calendar",
       categories: "/categories",
       settings: "/settings",

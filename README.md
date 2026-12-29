@@ -448,3 +448,49 @@ dist/
 ## 15. License
 
 This project is developed for educational and demonstration purposes.
+
+---
+
+## Ask TaskPro and Productivity Reports
+
+### Ask TaskPro (`/ask-taskpro`)
+An AI assistant that finds, creates, updates and deletes your tasks from plain English.
+
+- The AI only works out what you asked for. FastAPI validates it and reads MongoDB, always limited to the signed-in user.
+- New tasks and changes appear as previews. Nothing is saved until you confirm, and saving uses the existing `/tasks/` APIs.
+- Deleting works one task at a time, only after you confirm, through `DELETE /tasks/{id}`. It also removes attachments and cannot be undone.
+- The conversation is kept in the page only and is cleared on refresh.
+
+### Productivity Reports (`/reports`)
+- Python calculates every number. The AI only comments on them, when you select **Generate**.
+- Daily: tasks due today. Weekly: tasks due Monday to Sunday.
+- Overdue means not completed and due before today.
+- "Finished" counts use `completed_at`, recorded from now on when a task is marked Completed. Tasks completed earlier have no date.
+
+### AI setup (`backend/.env`)
+Add one key, then restart the backend. Claude is used first, then Gemini; with no key, the local Ollama model is used.
+
+```
+ANTHROPIC_API_KEY=
+# or
+GEMINI_API_KEY=
+```
+
+Optional: `ASSISTANT_PROVIDER` (`anthropic`, `gemini`, `ollama`), `ANTHROPIC_MODEL`, `GEMINI_MODEL`. Smart Capture still uses its own `AI_PROVIDER` setting.
+
+On Gemini's free tier, Google may use what you send to improve its products, so use test data only.
+
+### New APIs
+| API | Purpose |
+|---|---|
+| `POST /assistant/message` | Reply, matching tasks, or a preview |
+| `GET /reports/daily`, `GET /reports/weekly` | Report numbers (`today`, `tz_offset_minutes`) |
+| `POST /reports/insights` | AI observations and suggestions |
+
+### Tests
+Run from the `backend` folder. They use an in-memory database and a stand-in AI.
+
+```bash
+pip install pytest mongomock httpx
+python -m pytest tests
+```
