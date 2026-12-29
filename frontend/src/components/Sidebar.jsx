@@ -8,6 +8,7 @@ import {
   SettingOutlined,
   LogoutOutlined,
   TagsOutlined,
+  ThunderboltOutlined,
   MenuOutlined,
 } from "@ant-design/icons";
 
@@ -43,6 +44,11 @@ function Sidebar() {
       label: "My Tasks",
     },
     {
+      key: "smart-capture",
+      icon: <ThunderboltOutlined />,
+      label: "Smart Capture",
+    },
+    {
       key: "calendar",
       icon: <CalendarOutlined />,
       label: "Calendar",
@@ -64,6 +70,8 @@ function Sidebar() {
       ? "dashboard"
       : location.pathname === "/tasks"
       ? "tasks"
+      : location.pathname === "/smart-capture"
+      ? "smart-capture"
       : location.pathname === "/calendar"
       ? "calendar"
       : location.pathname === "/categories"
@@ -77,6 +85,7 @@ function Sidebar() {
     const routes = {
       dashboard: "/dashboard",
       tasks: "/tasks",
+      "smart-capture": "/smart-capture",
       calendar: "/calendar",
       categories: "/categories",
       settings: "/settings",

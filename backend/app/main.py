@@ -5,6 +5,7 @@ from app.routes.auth_routes import router as auth_router
 from app.routes.task_routes import router as task_router
 from app.routes.settings_routes import router as settings_router
 from app.routes.category_routes import router as category_router
+from app.routes.smart_capture_routes import router as smart_capture_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
@@ -25,6 +26,7 @@ app.include_router(auth_router)
 app.include_router(task_router)
 app.include_router(settings_router)
 app.include_router(category_router)
+app.include_router(smart_capture_router)
 @app.get("/")
 def home():
     return {"message": "Welcome to TaskPro API"}
