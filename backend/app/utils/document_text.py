@@ -26,15 +26,16 @@ def _reject(detail: str, status_code: int = 400):
 @lru_cache(maxsize=1)
 def _ocr_engine():
     # Loaded on first use because the OCR models take a few seconds
-    from rapidocr_onnxruntime import RapidOCR
+    
+    from rapidocr import RapidOCR
 
     return RapidOCR()
 
 
-def _ocr(image_bytes: bytes) -> str:
-    result, _ = _ocr_engine()(image_bytes)
-    return "\n".join(line[1] for line in result or [])
 
+def _ocr(image_bytes: bytes) -> str:
+    result = _ocr_engine()(image_bytes)
+    return "\n".join(result.txts or [])
 
 def _from_image(data: bytes) -> str:
     try:
