@@ -12,6 +12,8 @@ import Calendar from "./pages/Calendar";
 import Settings from "./pages/Settings";
 import Categories from "./pages/Categories";
 import SmartCapture from "./pages/SmartCapture";
+import AskTaskPro from "./pages/AskTaskPro";
+import ProductivityReports from "./pages/ProductivityReports";
 function App() {
   return (
     <ConfigProvider theme={theme}>
@@ -26,6 +28,8 @@ function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/smart-capture" element={<SmartCapture />} />
+          <Route path="/ask-taskpro" element={<AskTaskPro />} />
+          <Route path="/reports" element={<ProductivityReports />} />
         </Routes>
       </BrowserRouter>
 

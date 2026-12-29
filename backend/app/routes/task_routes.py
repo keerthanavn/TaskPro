@@ -1,6 +1,6 @@
 import os
 import shutil
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Literal
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -125,6 +125,9 @@ def create_task(
         "user_id": current_user["_id"],
         "attachments": []
     }
+    # Productivity Reports need to know when a task was completed
+    if status_value == "Completed":
+        task_data["completed_at"] = datetime.now(timezone.utc)
     result = tasks_collection.insert_one(task_data)
     task_id = str(result.inserted_id)
     try:
@@ -340,6 +343,16 @@ def update_task(
     if status_value is not None:
         update_data["status"] = status_value
 
+    # Record completed_at when a task becomes Completed; clear it if reopened.
+    # Saving an already completed task keeps its original time.
+    unset_data = {}
+
+    if status_value == "Completed":
+        if existing_task.get("status") != "Completed":
+            update_data["completed_at"] = datetime.now(timezone.utc)
+    elif status_value is not None and "completed_at" in existing_task:
+        unset_data["completed_at"] = ""
+
     existing_attachments = existing_task.get("attachments", [])
 
     # Identify attachments selected for removal
@@ -367,7 +380,8 @@ def update_task(
                 "user_id": current_user["_id"]
             },
             {
-                "$set": update_data
+                "$set": update_data,
+                **({"$unset": unset_data} if unset_data else {})
             }
         )
 
