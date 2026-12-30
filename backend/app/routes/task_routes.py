@@ -24,6 +24,8 @@ from app.utils.auth import get_current_user
 from app.services import subtask_service, task_access, task_events, team_task_service
 from app.schemas.team_task_schema import TaskAssignment, TaskCancel
 from app.utils.file_upload import save_task_file
+from app.services.file_service import MAX_FILES
+
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 UPLOAD_FOLDER = "uploads/task_files"
 # Get a safe local attachment path.
@@ -82,6 +84,34 @@ def remove_attachment_files(attachments, task_id=None):
         if file_path and os.path.isfile(file_path):
             os.remove(file_path)
 # CREATE TASK
+MAX_TITLE = 200
+MAX_DESCRIPTION = 5000
+
+
+def check_text(title, description, old_title=None, old_description=None):
+    """Older, longer text may stay; anything new must fit."""
+    if title is not None and title != old_title:
+        if len(title) < 2:
+            raise HTTPException(400, "Title must contain at least 2 characters")
+
+        if len(title) > MAX_TITLE:
+            raise HTTPException(400, f"Title cannot be longer than {MAX_TITLE} characters")
+
+    if (
+        description is not None
+        and description != old_description
+        and len(description) > MAX_DESCRIPTION
+    ):
+        raise HTTPException(
+            400, f"Description cannot be longer than {MAX_DESCRIPTION} characters"
+        )
+
+
+def check_file_count(count):
+    if count > MAX_FILES:
+        raise HTTPException(400, f"A task can have at most {MAX_FILES} files")
+
+
 @router.post("/", status_code=http_status.HTTP_201_CREATED)
 def create_task(
     title: str = Form(..., min_length=2),
@@ -98,6 +128,10 @@ def create_task(
             status_code=400,
             detail="Invalid category ID"
         )
+
+    title = title.strip()
+    check_text(title, description)
+    check_file_count(len(files))
 
     category_object_id = ObjectId(category_id)
 
@@ -290,13 +324,15 @@ def update_task(
 
     update_data = {}
 
-    if title is not None:
-        if len(title.strip()) < 2:
-            raise HTTPException(
-                status_code=400,
-                detail="Title must contain at least 2 characters"
-            )
+    title = title.strip() if title is not None else None
+    check_text(
+        title,
+        description,
+        existing_task.get("title"),
+        existing_task.get("description"),
+    )
 
+    if title is not None:
         update_data["title"] = title
 
     if description is not None:
@@ -360,6 +396,9 @@ def update_task(
         attachment for attachment in existing_attachments
         if attachment.get("stored_name") not in remove_attachments
     ]
+
+    if files:
+        check_file_count(len(remaining_attachments) + len(files))
 
     # Save new attachments inside the same task folder
     new_attachments = save_attachments(files, task_id)

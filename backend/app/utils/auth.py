@@ -66,4 +66,12 @@ def get_current_user(
             detail="User not found"
         )
 
+    # Changing the password ends every login made before it
+    if payload.get("ver", 0) != current_user.get("token_version", 0):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please log in again",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     return current_user
