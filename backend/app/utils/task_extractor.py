@@ -2,6 +2,7 @@
 
 AI_PROVIDER=ollama (default) uses a free model running on this machine.
 AI_PROVIDER=anthropic uses the Claude API and needs ANTHROPIC_API_KEY.
+AI_PROVIDER=gemini uses the Gemini API and needs GEMINI_API_KEY.
 """
 
 import json
@@ -22,6 +23,7 @@ from app.schemas.smart_capture_schema import (
     ExtractionResult,
     TaskDraft,
 )
+from app.services import ai_client
 
 load_dotenv()
 
@@ -51,6 +53,13 @@ DATE_WORDS = re.compile(
     re.I,
 )
 
+# "Due Date: ...", "Priority: ..." and similar lines written under a task
+DETAIL_LINE = re.compile(
+    r"^\s*(?:[-*\u2022]\s*)?(due(\s*date)?|deadline|priority|category|description)"
+    r"\s*[:=]",
+    re.I,
+)
+
 SYSTEM_PROMPT = """You turn a user's notes or documents into task drafts for a task manager.
 The user reviews and edits every draft before anything is saved.
 
@@ -58,7 +67,9 @@ Create one task for each distinct action the content asks someone to do. \
 Return an empty list if there is no action to take.
 
 For each task:
-- source: the whole sentence or line the task comes from, copied exactly.
+- source: the whole sentence or line the task comes from, copied exactly. If \
+the lines below it give its details (such as "Due Date:" or "Priority:"), \
+copy those lines too.
 - title: a short action phrase.
 - description: the relevant detail from the content, or an empty string.
 - due_date: YYYY-MM-DD, only if the content states a date or a relative time \
@@ -200,10 +211,42 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
+def _with_detail_lines(source: str, text: str) -> str:
+    """Add the labelled lines under a task, in case the model left them out.
+
+    Only labelled lines are added, and it stops at the first other line, so one
+    task cannot pick up another task's details.
+    """
+
+    lines = [_normalise(line) for line in text.splitlines()]
+    content = ""
+    ends = []  # where each line ends inside content
+
+    for line in lines:
+        if line:
+            content = f"{content} {line}" if content else line
+        ends.append(len(content))
+
+    start = content.find(source)
+
+    if not source or start < 0:
+        return source
+
+    last = next(n for n, end in enumerate(ends) if end >= start + len(source))
+    extra = []
+
+    for raw in text.splitlines()[last + 1 :]:
+        if not DETAIL_LINE.match(raw):
+            break
+        extra.append(_normalise(raw))
+
+    return " ".join([source, *extra])
+
+
 def extract_tasks(text: str, today: date, categories: list[dict]) -> list[TaskDraft]:
     """categories is the signed-in user's own list from MongoDB."""
 
-    local = PROVIDER != "anthropic"
+    local = PROVIDER not in ("anthropic", "gemini")
     limit = OLLAMA_MAX_LENGTH if local else MAX_TEXT_LENGTH
 
     if len(text) > limit:
@@ -214,15 +257,21 @@ def extract_tasks(text: str, today: date, categories: list[dict]) -> list[TaskDr
     by_name = {item["name"].casefold(): item for item in categories}
     names = ", ".join(item["name"] for item in categories) or "(none)"
 
-    call_model = _call_ollama if local else _call_claude
-
-    result = call_model(
+    prompt = (
         f"Today is {today.isoformat()} ({today.strftime('%A')}).\n"
         f"Tomorrow is {(today + timedelta(days=1)).isoformat()}.\n"
         f"Weekday names refer to these dates: {_upcoming_days(today)}.\n"
         f"The user's categories: {names}\n\n"
         f"<content>\n{text}\n</content>"
     )
+
+    if PROVIDER == "gemini":
+        result = ai_client.generate(
+            SYSTEM_PROMPT, prompt, ExtractionResult, using="gemini"
+        )
+    else:
+        call_model = _call_ollama if local else _call_claude
+        result = call_model(prompt)
 
     drafts = []
     seen = set()
@@ -251,6 +300,8 @@ def extract_tasks(text: str, today: date, categories: list[dict]) -> list[TaskDr
 
             if source not in content:
                 source = ""
+
+            source = _with_detail_lines(source, text)
 
             due_date = due_date if DATE_WORDS.search(source) else None
             priority = priority if PRIORITY_WORDS.search(source) else None

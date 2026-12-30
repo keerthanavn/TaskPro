@@ -2,7 +2,7 @@
 
 ASSISTANT_PROVIDER = anthropic | gemini | ollama. When it is not set, the first
 API key found in the environment decides: Claude, then Gemini, else Ollama.
-Smart Capture has its own AI_PROVIDER setting and is not affected by this file.
+Smart Capture has its own AI_PROVIDER setting; it uses this file only for Gemini.
 """
 
 import json
@@ -39,11 +39,16 @@ def provider() -> str:
     return "ollama"
 
 
-def generate(system: str, prompt: str, schema: type[BaseModel]) -> BaseModel:
+def generate(
+    system: str,
+    prompt: str,
+    schema: type[BaseModel],
+    using: str | None = None,
+) -> BaseModel:
     """Return the model's reply, checked against the given Pydantic schema."""
 
     calls = {"anthropic": _claude, "gemini": _gemini, "ollama": _ollama}
-    call = calls.get(provider())
+    call = calls.get(using or provider())
 
     if call is None:
         raise HTTPException(
