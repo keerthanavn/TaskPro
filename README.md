@@ -476,7 +476,7 @@ ANTHROPIC_API_KEY=
 GEMINI_API_KEY=
 ```
 
-Optional: `ASSISTANT_PROVIDER` (`anthropic`, `gemini`, `ollama`), `ANTHROPIC_MODEL`, `GEMINI_MODEL`. Smart Capture still uses its own `AI_PROVIDER` setting.
+Optional: `ASSISTANT_PROVIDER` (`anthropic`, `gemini`, `ollama`), `ANTHROPIC_MODEL`, `GEMINI_MODEL`. Smart Capture uses its own `AI_PROVIDER` setting (`ollama`, `anthropic` or `gemini`).
 
 On Gemini's free tier, Google may use what you send to improve its products, so use test data only.
 
