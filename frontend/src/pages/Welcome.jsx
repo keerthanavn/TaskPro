@@ -9,9 +9,10 @@ import {
 } from "@mui/material";
 
 import {
-  Apps as AppsIcon,
   ArrowForward as ArrowForwardIcon,
 } from "@mui/icons-material";
+
+import Logo from "../components/Logo";
 
 function Welcome() {
   const primaryColor = "#2563EB";
@@ -44,9 +45,7 @@ function Welcome() {
         }}
       >
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <AppsIcon
-            sx={{ fontSize: { xs: 36, sm: 50 }, color: primaryColor }}
-          />
+          <Logo size={44} />
 
           <Typography
             variant="h5"

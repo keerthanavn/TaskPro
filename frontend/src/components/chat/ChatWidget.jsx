@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 
 import ChatPanel from "./ChatPanel";
 
-const PUBLIC_PAGES = ["/", "/login", "/signup"];
+const PUBLIC_PAGES = ["/forgot-password", "/reset-password", "/", "/login", "/signup"];
 
 // The pop-up is removed on public pages, which also clears the conversation
 function ChatWidget() {

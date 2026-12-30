@@ -27,3 +27,6 @@ __pycache__/
 *.pyc
 # Files uploaded by users
 backend/uploads/
+
+# Database backups
+backend/backups/

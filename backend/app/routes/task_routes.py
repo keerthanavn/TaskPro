@@ -1,5 +1,8 @@
 import os
 import shutil
+from urllib.parse import quote
+
+import httpx
 from datetime import date, datetime, timezone
 from typing import Literal
 from bson import ObjectId
@@ -13,7 +16,7 @@ from fastapi import (
     File,
     Form
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from app.database import (
     activity_collection,
     categories_collection,
@@ -23,7 +26,7 @@ from app.database import (
 from app.utils.auth import get_current_user
 from app.services import subtask_service, task_access, task_events, team_task_service
 from app.schemas.team_task_schema import TaskAssignment, TaskCancel
-from app.utils.file_upload import save_task_file
+from app.utils.file_upload import delete_from_cloud, save_task_file
 from app.services.file_service import MAX_FILES
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
@@ -79,6 +82,7 @@ def save_attachments(files, task_id):
 # Delete attachment files from local storage
 def remove_attachment_files(attachments, task_id=None):
     for attachment in attachments:
+        delete_from_cloud(attachment)
         file_path = get_attachment_path(attachment, task_id)
 
         if file_path and os.path.isfile(file_path):
@@ -448,6 +452,28 @@ def update_task(
     }
 
 
+def cloud_download(attachment, stored_name):
+    url = attachment.get("cloudinary_url") or ""
+    reply = None
+
+    if url.startswith("https://res.cloudinary.com/"):
+        try:
+            reply = httpx.get(url, timeout=30)
+        except httpx.HTTPError:
+            reply = None
+
+    if reply is None or reply.status_code != 200:
+        raise HTTPException(status_code=404, detail="File not found on server")
+
+    name = quote(attachment.get("original_name") or stored_name)
+
+    return Response(
+        content=reply.content,
+        media_type=attachment.get("file_type") or "application/octet-stream",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{name}"},
+    )
+
+
 # DOWNLOAD ATTACHMENT
 @router.get("/{task_id}/attachments/{stored_name}")
 def download_attachment(
@@ -474,10 +500,8 @@ def download_attachment(
     file_path = get_attachment_path(attachment, task_id)
 
     if not file_path or not os.path.isfile(file_path):
-        raise HTTPException(
-            status_code=404,
-            detail="File not found on server"
-        )
+        # A hosted server may lose its own disk, so use the cloud copy
+        return cloud_download(attachment, stored_name)
 
     return FileResponse(
         file_path,

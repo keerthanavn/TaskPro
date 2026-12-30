@@ -1,4 +1,5 @@
 
+import { API_URL as SERVER_URL } from "../config";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -40,7 +41,7 @@ import { NO_FILTERS, matchesFilters } from "../components/taskFilter";
 const { Content } = Layout;
 const { Title, Text } = Typography;
 
-const API_URL = "http://127.0.0.1:8000/tasks";
+const TASKS_URL = `${SERVER_URL}/tasks`;
 
 // Get JWT token
 const getAuthConfig = () => {
@@ -102,7 +103,7 @@ function MyTasks() {
       setCategoryLoading(true);
 
       const response = await axios.get(
-        "http://127.0.0.1:8000/categories/",
+        `${SERVER_URL}/categories/`,
         getAuthConfig()
       );
 
@@ -125,7 +126,7 @@ function MyTasks() {
       setLoading(true);
 
       const response = await axios.get(
-        `${API_URL}/`,
+        `${TASKS_URL}/`,
         getAuthConfig()
       );
 
@@ -221,7 +222,7 @@ function MyTasks() {
       });
 
       const response = await axios.post(
-        `${API_URL}/`,
+        `${TASKS_URL}/`,
         formData,
         getAuthConfig()
       );

@@ -353,7 +353,7 @@ function Settings() {
                     fontSize: 12,
                   }}
                 >
-                  JPG, PNG or other image formats. Maximum 5 MB.
+                  JPG, PNG, GIF or WEBP. Maximum 5 MB.
                 </Text>
               </div>
             </div>

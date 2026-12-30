@@ -1,5 +1,6 @@
 
 import os
+import uuid
 import jwt
 
 from datetime import datetime, timedelta, timezone
@@ -19,7 +20,7 @@ def create_access_token(data: dict):
     # Set token expiration time
     expire = datetime.now(timezone.utc) + timedelta(hours=24)
 
-    to_encode.update({"exp": expire})
+    to_encode.update({"exp": expire, "jti": uuid.uuid4().hex})
 
     # Generate JWT token
     encoded_jwt = jwt.encode(

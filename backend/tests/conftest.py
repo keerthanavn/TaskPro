@@ -31,6 +31,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import database  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import ai_client  # noqa: E402
+from app.utils import login_limit, rate_limit  # noqa: E402
 from app.utils.jwt_handler import create_access_token  # noqa: E402
 
 
@@ -116,3 +117,20 @@ def alice():
 @pytest.fixture
 def bob():
     return User("bob")
+
+
+@pytest.fixture(autouse=True)
+def fresh_limits():
+    login_limit.reset()
+    rate_limit.reset()
+    database.revoked_tokens_collection.delete_many({})
+
+
+@pytest.fixture(autouse=True)
+def no_cloud_deletes(monkeypatch):
+    """Records what would be removed from Cloudinary."""
+    removed = []
+    monkeypatch.setattr(
+        "cloudinary.uploader.destroy", lambda public_id, **options: removed.append(public_id)
+    )
+    return removed

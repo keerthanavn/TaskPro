@@ -25,6 +25,8 @@ comments_collection = db["task_comments"]
 activity_collection = db["task_activity"]
 # Notifications shown under the bell (notifications_collection is the email queue)
 inbox_collection = db["inbox"]
+# Logins ended by Logout, kept until they would have expired anyway
+revoked_tokens_collection = db["revoked_tokens"]
 
 
 def ensure_indexes():
@@ -47,6 +49,11 @@ def ensure_indexes():
         (activity_collection, [("task_id", 1)], {}),
         (inbox_collection, [("user_id", 1), ("read", 1)], {}),
         (tasks_collection, [("assignee_id", 1), ("parent_task_id", 1)], {}),
+        (tasks_collection, [("user_id", 1)], {}),
+        (categories_collection, [("user_id", 1)], {}),
+        (users_collection, [("reset_token_hash", 1)], {"sparse": True}),
+        (revoked_tokens_collection, [("jti", 1)], {"unique": True}),
+        (revoked_tokens_collection, [("expires_at", 1)], {"expireAfterSeconds": 0}),
     ]
 
     for collection, keys, options in wanted:

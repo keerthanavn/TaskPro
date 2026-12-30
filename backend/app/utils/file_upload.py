@@ -1,5 +1,7 @@
 
 
+import logging
+import mimetypes
 import os
 import uuid
 
@@ -7,6 +9,7 @@ from fastapi import UploadFile, HTTPException
 import cloudinary.uploader
 
 from app import cloudinary_config
+from app.utils.file_check import content_matches
 
 
 # Main folder for all task attachments
@@ -70,6 +73,12 @@ def save_task_file(file: UploadFile, task_id: str):
                 if not chunk:
                     break
 
+                if not file_size and not content_matches(extension, chunk):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="The file content does not match its type"
+                    )
+
                 file_size += len(chunk)
 
                 if file_size > MAX_FILE_SIZE:
@@ -108,8 +117,24 @@ def save_task_file(file: UploadFile, task_id: str):
         "original_name": original_name,
         "stored_name": unique_name,
         "file_path": file_path.replace("\\", "/"),
-        "file_type": file.content_type,
+        "file_type": mimetypes.guess_type(unique_name)[0]
+        or "application/octet-stream",
         "file_size": file_size,
         "cloudinary_url": cloudinary_result["secure_url"],
         "public_id": cloudinary_result["public_id"]
     }
+
+
+def delete_from_cloud(attachment):
+    """Remove the Cloudinary copy. A failure is logged and does not stop the user."""
+    public_id = attachment.get("public_id")
+
+    if not public_id:
+        return
+
+    try:
+        cloudinary.uploader.destroy(public_id, resource_type="raw", invalidate=True)
+    except Exception as error:
+        logging.getLogger(__name__).warning(
+            "Could not delete a cloud file (%s)", type(error).__name__
+        )

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from app.schemas.assistant_schema import AssistantRequest, AssistantResponse
 from app.services import assistant_service
 from app.utils.auth import get_current_user
+from app.utils import rate_limit
 
 router = APIRouter(prefix="/assistant", tags=["Ask TaskPro"])
 
@@ -15,4 +16,5 @@ def send_message(
     request: AssistantRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    rate_limit.hit(("assistant", current_user["_id"]), 20, 60)
     return assistant_service.handle(request, current_user)

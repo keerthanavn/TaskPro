@@ -16,6 +16,7 @@ from app.routes.google_routes import router as google_router
 from app.routes.notification_routes import router as notification_router
 from app.routes.collaboration_routes import router as collaboration_router
 from app import worker
+from app.config import allowed_origins
 from fastapi.middleware.cors import CORSMiddleware
 
 
@@ -34,11 +35,25 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[ "http://localhost:5173"],
+    allow_origins=allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    # Browsers follow this only when the site is served over HTTPS
+    response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return response
+
 
 app.include_router(user_router)
 app.include_router(auth_router)

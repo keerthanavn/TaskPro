@@ -7,7 +7,7 @@ from bson.errors import InvalidId
 import jwt
 
 
-from app.database import users_collection
+from app.database import revoked_tokens_collection, users_collection
 from app.utils.jwt_handler import SECRET_KEY, ALGORITHM
 
 
@@ -52,6 +52,13 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if payload.get("jti") and revoked_tokens_collection.find_one({"jti": payload["jti"]}):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please log in again",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
