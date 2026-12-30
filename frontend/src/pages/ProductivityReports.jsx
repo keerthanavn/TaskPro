@@ -268,7 +268,7 @@ function Report({ period }) {
         {summary.completion_percentage === null ? (
           <Paragraph type="secondary">No tasks are due, so there is nothing to measure.</Paragraph>
         ) : (
-          <Progress percent={summary.completion_percentage} status="normal" strokeColor="#8B6FD6" />
+          <Progress percent={summary.completion_percentage} status="normal" strokeColor="#1D4ED8" />
         )}
         <Text type="secondary">
           {daily
@@ -333,7 +333,7 @@ function Report({ period }) {
                   <XAxis dataKey="day" />
                   <YAxis allowDecimals={false} width={30} />
                   <Tooltip />
-                  <Line dataKey="completed_on" name="Finished" stroke="#8B6FD6" strokeWidth={2} />
+                  <Line dataKey="completed_on" name="Finished" stroke="#1D4ED8" strokeWidth={2} />
                 </LineChart>
               </ChartCard>
             </Col>
@@ -345,7 +345,7 @@ function Report({ period }) {
                   <YAxis allowDecimals={false} width={30} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="due" name="Due" fill="#C9BBEF" />
+                  <Bar dataKey="due" name="Due" fill="#C7D7FE" />
                   <Bar dataKey="due_completed" name="Completed" fill="#38A169" />
                 </BarChart>
               </ChartCard>
@@ -372,13 +372,13 @@ function Report({ period }) {
 function ProductivityReports() {
   return (
     <Layout
-      style={{ minHeight: "100vh", flexDirection: "row", background: "#FAF8FF" }}
+      style={{ minHeight: "100vh", flexDirection: "row", background: "#EFF4FF" }}
     >
       <Sidebar />
 
-      <Layout style={{ flex: 1, minWidth: 0, background: "#FAF8FF" }}>
+      <Layout style={{ flex: 1, minWidth: 0, background: "#EFF4FF" }}>
         <Content style={{ padding: 20 }}>
-          <Title level={2} style={{ color: "#33264F", marginBottom: 5 }}>
+          <Title level={2} style={{ color: "#0B1B3F", marginBottom: 5 }}>
             Productivity Reports
           </Title>
           <Text type="secondary">Daily and weekly progress from your tasks.</Text>

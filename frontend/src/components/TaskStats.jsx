@@ -1,120 +1,72 @@
+import { Card, Col, Row, Typography } from "antd";
 
-import {
-  Card,
-  Col,
-  Row,
-  Typography,
-} from "antd";
+const { Text } = Typography;
 
-import {
-  AppstoreOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-} from "@ant-design/icons";
-
-const { Title, Text } = Typography;
-
-function TaskStats({ tasks = [] }) {
-
-  const totalTasks = tasks.length;
-
-  const completedTasks = tasks.filter(
-    (task) => task.status === "Completed"
-  ).length;
-
-  const pendingTasks = tasks.filter(
-    (task) => task.status === "Pending"
-  ).length;
+// The four boxes on top of the Dashboard
+function TaskStats({ tasks = [], dueToday = [], categoryName }) {
+  const total = tasks.length;
+  const inProgress = tasks.filter((task) => task.status === "In Progress");
+  const completed = tasks.filter((task) => task.status === "Completed").length;
+  const share = (count) => (total ? Math.round((count / total) * 100) : 0);
+  const categories = (list) => new Set(list.map((task) => task.category_id));
+  const high = dueToday.filter((task) => task.priority === "High").length;
+  const working = [...categories(inProgress)];
 
   const stats = [
     {
-      title: "Total Tasks",
-      count: totalTasks,
-      icon: <AppstoreOutlined />,
-      color: "#8B6FD6",
-      background: "#F2ECFF",
+      title: "Total tasks",
+      count: total,
+      note: `${categories(tasks).size} ${categories(tasks).size === 1 ? "category" : "categories"}`,
+      color: "#1D4ED8",
     },
     {
-      title: "Completed Tasks",
-      count: completedTasks,
-      icon: <CheckCircleOutlined />,
-      color: "#38A169",
-      background: "#E6F7ED",
+      title: "Due today",
+      count: dueToday.length,
+      note: `${high} high priority`,
+      color: "#A8201A",
     },
     {
-      title: "Pending Tasks",
-      count: pendingTasks,
-      icon: <ClockCircleOutlined />,
-      color: "#E5A000",
-      background: "#FFF5DC",
+      title: "In progress",
+      count: inProgress.length,
+      note:
+        working.length === 0
+          ? "Nothing started"
+          : working.length === 1
+          ? `In ${categoryName(working[0])}`
+          : `In ${working.length} categories`,
+      color: "#8A5A00",
+    },
+    {
+      title: "Completed",
+      count: completed,
+      note: `${share(completed)}% of all tasks`,
+      color: "#1E6B3A",
     },
   ];
 
   return (
-    <Row gutter={[20, 20]}>
-
+    <Row gutter={[16, 16]}>
       {stats.map((item) => (
-
-        <Col xs={24} sm={12} md={8} key={item.title}>
-
-          <Card
-            style={{
-              borderRadius: 14,
-              border: "none",
-              boxShadow: "0 4px 15px rgba(0,0,0,0.04)",
-            }}
-          >
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-
-              <div>
-
-                <Text style={{ color: "#777084" }}>
-                  {item.title}
-                </Text>
-
-                <Title
-                  level={2}
-                  style={{
-                    margin: "12px 0 0",
-                    color: "#33264F",
-                  }}
-                >
-                  {item.count}
-                </Title>
-
-              </div>
-
+        <Col xs={12} lg={6} key={item.title}>
+          <Card variant="borderless" styles={{ body: { padding: "14px 18px" } }}>
+            <Text style={{ color: "#1F2937" }}>{item.title}</Text>
+            <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.3 }}>
+              {item.count}
+            </div>
+            <div style={{ height: 6, borderRadius: 3, background: "#DCE7FF", margin: "4px 0 6px" }}>
               <div
                 style={{
-                  width: 50,
-                  height: 50,
-                  borderRadius: 12,
-                  background: item.background,
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  fontSize: 23,
-                  color: item.color,
+                  height: 6,
+                  borderRadius: 3,
+                  width: `${share(item.count)}%`,
+                  background: item.color,
                 }}
-              >
-                {item.icon}
-              </div>
-
+              />
             </div>
-
+            <Text style={{ color: "#1F2937", fontSize: 12 }}>{item.note}</Text>
           </Card>
-
         </Col>
-
       ))}
-
     </Row>
   );
 }

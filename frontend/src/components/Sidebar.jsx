@@ -10,8 +10,9 @@ import {
   TagsOutlined,
   ThunderboltOutlined,
   MenuOutlined,
-  MessageOutlined,
   BarChartOutlined,
+  CarryOutOutlined,
+  RobotOutlined,
 } from "@ant-design/icons";
 
 import { Typography, Menu, Button, Drawer, Grid } from "antd";
@@ -21,7 +22,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 const { Title } = Typography;
 
 function Sidebar() {
-  const primaryColor = "#8B6FD6";
+  const primaryColor = "#1D4ED8";
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,57 +36,14 @@ function Sidebar() {
   const isCompact = screens.lg === false;
 
   const menuItems = [
-    {
-      key: "dashboard",
-      icon: <AppstoreOutlined />,
-      label: "Dashboard",
-    },
-    {
-      key: "tasks",
-      icon: <UnorderedListOutlined />,
-      label: "My Tasks",
-    },
-    {
-      key: "smart-capture",
-      icon: <ThunderboltOutlined />,
-      label: "Smart Capture",
-    },
-    {
-      key: "ask-taskpro",
-      icon: <MessageOutlined />,
-      label: "Ask TaskPro",
-    },
-    {
-      key: "reports",
-      icon: <BarChartOutlined />,
-      label: (
-        <span
-          style={{
-            display: "inline-block",
-            verticalAlign: "middle",
-            whiteSpace: "normal",
-            lineHeight: "18px",
-          }}
-        >
-          Productivity Reports
-        </span>
-      ),
-    },
-    {
-      key: "calendar",
-      icon: <CalendarOutlined />,
-      label: "Calendar",
-    },
-    {
-      key: "categories",
-      icon: <TagsOutlined />,
-      label: "Categories",
-    },
-    {
-      key: "settings",
-      icon: <SettingOutlined />,
-      label: "Settings",
-    },
+    { key: "dashboard", icon: <AppstoreOutlined />, label: "Dashboard" },
+    { key: "tasks", icon: <UnorderedListOutlined />, label: "My Tasks" },
+    { key: "calendar", icon: <CalendarOutlined />, label: "Calendar" },
+    { key: "categories", icon: <TagsOutlined />, label: "Categories" },
+    { key: "smart-capture", icon: <ThunderboltOutlined />, label: "Smart Capture" },
+    { key: "ask-taskpro", icon: <RobotOutlined />, label: "Ask TaskPro" },
+    { key: "reports", icon: <BarChartOutlined />, label: "Reports" },
+    { key: "settings", icon: <SettingOutlined />, label: "Settings" },
   ];
 
   const selectedKey =
@@ -153,21 +111,34 @@ function Sidebar() {
     </>
   );
 
-  // MOBILE SIDEBAR
+  // PHONE AND TABLET: bottom menu, "More" opens the full list
   if (isCompact) {
+    const tabs = [
+      ["dashboard", "Home", <AppstoreOutlined />],
+      ["tasks", "Tasks", <UnorderedListOutlined />],
+      ["smart-capture", "Capture", <ThunderboltOutlined />],
+      ["ask-taskpro", "Ask", <RobotOutlined />],
+    ];
+
     return (
       <>
-        <Button
-          icon={<MenuOutlined />}
-          onClick={() => setOpen(true)}
-          style={{
-            position: "fixed",
-            top: 15,
-            left: 15,
-            zIndex: 1000,
-            color: primaryColor,
-          }}
-        />
+        <nav className="tp-bottom-nav" aria-label="Main">
+          {tabs.map(([key, label, icon]) => (
+            <button
+              type="button"
+              key={key}
+              className={selectedKey === key ? "active" : ""}
+              onClick={() => handleMenuClick({ key })}
+            >
+              {icon}
+              {label}
+            </button>
+          ))}
+          <button type="button" onClick={() => setOpen(true)}>
+            <MenuOutlined />
+            More
+          </button>
+        </nav>
 
         <Drawer
           title={
@@ -190,31 +161,37 @@ function Sidebar() {
   return (
     <div
       style={{
-        width: 180,
-        minWidth: 180,
-        maxWidth: 180,
+        width: 210,
+        minWidth: 210,
         flexShrink: 0,
-        height: "100vh",
-        boxSizing: "border-box",
+        height: "calc(100vh - 32px)",
+        margin: "16px 0 16px 16px",
         background: "#FFFFFF",
-        padding: "25px 1px",
-        boxShadow: "2px 0 10px rgba(0,0,0,0.05)",
+        borderRadius: 24,
+        padding: "20px 8px",
         position: "sticky",
-        top: 0,
-        margin: 0,
+        top: 16,
         overflowY: "auto",
       }}
     >
-      <Title
-        level={3}
-        style={{
-          color: primaryColor,
-          textAlign: "center",
-          marginBottom: 40,
-        }}
-      >
-        TaskPro
-      </Title>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px 22px" }}>
+        <span
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: 10,
+            background: primaryColor,
+            color: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 700,
+          }}
+        >
+          <CarryOutOutlined style={{ fontSize: 20 }} />
+        </span>
+        <strong style={{ fontSize: 18, color: "#0B1B3F" }}>TaskPro</strong>
+      </div>
 
       {sidebarContent}
     </div>

@@ -14,7 +14,7 @@ import {
 } from "@mui/icons-material";
 
 function Welcome() {
-  const primaryColor = "#8B6FD6";
+  const primaryColor = "#1D4ED8";
   const navigate = useNavigate();
 
   return (
@@ -23,7 +23,7 @@ function Welcome() {
         minHeight: "100svh",
         display: "flex",
         flexDirection: "column",
-        background: "#faf8ff",
+        background: "#EFF4FF",
         fontFamily: "Arial, sans-serif",
       }}
     >
@@ -60,7 +60,7 @@ function Welcome() {
           <Button
             variant="outlined"
             onClick={() => navigate("/login")}
-            sx={{ color: "#33264F", borderColor: "#D8CDED" }}
+            sx={{ color: "#0B1B3F", borderColor: "#C7D7FE" }}
           >
             Login
           </Button>
@@ -70,7 +70,7 @@ function Welcome() {
             onClick={() => navigate("/signup")}
             sx={{
               backgroundColor: primaryColor,
-              "&:hover": { backgroundColor: "#7659C0" },
+              "&:hover": { backgroundColor: "#1E40AF" },
             }}
           >
             Sign Up
@@ -87,7 +87,7 @@ function Welcome() {
           alignItems: "center",
           padding: { xs: "24px 5% 40px", sm: "35px 7% 60px" },
           background:
-            "linear-gradient(135deg, #F2ECFF, #FFFFFF, #EDE5FF)",
+            "linear-gradient(135deg, #DCE7FF, #FFFFFF, #DCE7FF)",
         }}
       >
         <Box
@@ -112,7 +112,7 @@ function Welcome() {
               sx={{
                 fontSize: "clamp(32px, 5vw, 68px)",
                 lineHeight: 1.2,
-                color: "#33264F",
+                color: "#0B1B3F",
                 marginTop: { xs: 0, md: 3 },
                 fontWeight: 700,
               }}
@@ -132,7 +132,7 @@ function Welcome() {
               component="p"
               sx={{
                 fontSize: 17,
-                color: "#777084",
+                color: "#1F2937",
                 maxWidth: 500,
                 mx: "auto",
                 textAlign: "center",
@@ -155,7 +155,7 @@ function Welcome() {
                 sx={{
                   backgroundColor: primaryColor,
                   "&:hover": {
-                    backgroundColor: "#7659C0",
+                    backgroundColor: "#1E40AF",
                   },
                 }}
               >

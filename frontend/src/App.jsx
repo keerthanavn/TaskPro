@@ -3,6 +3,7 @@ import { ConfigProvider,  } from "antd";// common design settings to AntD compon
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import theme from "./theme";
+import ChatWidget from "./components/chat/ChatWidget";
 import Welcome from "./pages/Welcome";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -31,6 +32,7 @@ function App() {
           <Route path="/ask-taskpro" element={<AskTaskPro />} />
           <Route path="/reports" element={<ProductivityReports />} />
         </Routes>
+        <ChatWidget />
       </BrowserRouter>
 
      

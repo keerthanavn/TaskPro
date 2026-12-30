@@ -23,7 +23,7 @@ import {
 const { Title, Paragraph, Text } = Typography;
 
 function Login() {
-  const primaryColor = "#8B6FD6";
+  const primaryColor = "#1D4ED8";
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
@@ -68,7 +68,7 @@ function Login() {
     <div
       style={{
         minHeight: "100svh",
-        background: "#FAF8FF",
+        background: "#EFF4FF",
         fontFamily: "Arial, sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -93,7 +93,7 @@ function Login() {
           </Title>
         </Space>
 
-        <Text style={{ color: "#777084" }}>
+        <Text style={{ color: "#1F2937" }}>
           New to TaskPro?
         </Text>
       </div>
@@ -107,7 +107,7 @@ function Login() {
           alignItems: "center",
           padding: "30px 20px 60px",
           background:
-            "linear-gradient(135deg, #F2ECFF, #FFFFFF, #EDE5FF)",
+            "linear-gradient(135deg, #DCE7FF, #FFFFFF, #DCE7FF)",
         }}
       >
         <Card
@@ -115,7 +115,7 @@ function Login() {
             width: "100%",
             maxWidth: 430,
             borderRadius: 16,
-            boxShadow: "0 8px 30px rgba(139,111,214,0.12)",
+            boxShadow: "0 8px 30px rgba(29,78,216,0.12)",
           }}
           styles={{
             body: {
@@ -127,12 +127,12 @@ function Login() {
           <div style={{ textAlign: "center", marginBottom: 30 }}>
             <Title
               level={2}
-              style={{ color: "#33264F", marginBottom: 8 }}
+              style={{ color: "#0B1B3F", marginBottom: 8 }}
             >
               Welcome Back!
             </Title>
 
-            <Paragraph style={{ color: "#777084" }}>
+            <Paragraph style={{ color: "#1F2937" }}>
               Login to continue managing your tasks.
             </Paragraph>
           </div>
@@ -158,7 +158,7 @@ function Login() {
             >
               <Input
                 size="large"
-                prefix={<MailOutlined style={{ color: "#A99ACB" }} />}
+                prefix={<MailOutlined style={{ color: "#5B76B8" }} />}
                 placeholder="Enter your email"
               />
             </Form.Item>
@@ -175,7 +175,7 @@ function Login() {
             >
               <Input.Password
                 size="large"
-                prefix={<LockOutlined style={{ color: "#A99ACB" }} />}
+                prefix={<LockOutlined style={{ color: "#5B76B8" }} />}
                 placeholder="Enter your password"
               />
             </Form.Item>
@@ -201,7 +201,7 @@ function Login() {
 
           {/* SIGNUP LINK */}
           <div style={{ textAlign: "center", marginTop: 15 }}>
-            <Text style={{ color: "#777084" }}>
+            <Text style={{ color: "#1F2937" }}>
               Don't have an account?{" "}
             </Text>
 

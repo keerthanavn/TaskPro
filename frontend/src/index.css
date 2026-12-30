@@ -6,14 +6,14 @@
 
 /* Root variables */
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', system-ui, 'Segoe UI', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  color: #33264F;
-  background: #FAF8FF;
+  color: #0B1B3F;
+  background: #EFF4FF;
 }
 
 /* HTML */
@@ -49,9 +49,152 @@ img {
 .ant-layout {
   min-width: 0;
 }
-/* Responsive spacing for mobile and tablet */
+/* Keep the last rows clear of the Ask TaskPro bar */
+.ant-layout-content {
+  padding-bottom: 96px !important;
+}
+
+/* Phone and tablet: clear the bottom menu and the Ask TaskPro bar */
 @media (max-width: 991px) {
   .ant-layout-content {
-    padding-top: 65px !important;
+    padding-bottom: 160px !important;
   }
 }
+
+/* Bottom menu (phone and tablet) */
+.tp-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #fff;
+  border-top: 1px solid #C7D7FE;
+  z-index: 900;
+}
+.tp-bottom-nav button {
+  border: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: 500 11px 'Inter', sans-serif;
+  color: #1F2937;
+  cursor: pointer;
+}
+.tp-bottom-nav button.active {
+  color: #1D4ED8;
+  font-weight: 700;
+}
+
+/* Ask TaskPro bar and pop-up */
+.tp-chat-bar {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 270px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border: 2px solid #1D4ED8;
+  border-radius: 26px;
+  background: #fff;
+  color: #1E3A8A;
+  font: 700 14px 'Inter', sans-serif;
+  box-shadow: 0 10px 26px rgba(11, 27, 63, 0.22);
+  cursor: pointer;
+  z-index: 900;
+}
+.tp-chat-window {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 380px;
+  height: min(560px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(11, 27, 63, 0.28);
+  z-index: 900;
+}
+.tp-chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: #0B1B3F;
+  color: #fff;
+}
+.tp-chat-head button {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (max-width: 991px) {
+  .tp-chat-bar {
+    left: 16px;
+    right: auto;
+    bottom: 72px;
+    width: min(270px, calc(100vw - 100px));
+  }
+  .tp-chat-window {
+    left: 8px;
+    right: 8px;
+    bottom: 68px;
+    width: auto;
+    height: min(520px, calc(100vh - 84px));
+  }
+}
+
+/* Bold, dark, easy-to-read text */
+body,
+body *:not(.anticon):not(svg):not(path) {
+  font-family: 'Inter', system-ui, 'Segoe UI', sans-serif !important;
+  font-weight: 600;
+}
+h1, h2, h3, h4, h5, strong, b, h2 *,
+.ant-btn *, .ant-table-thead th, .ant-menu-item-selected *, a, .ant-btn-link * {
+  font-weight: 800 !important;
+}
+div.ant-typography, span.ant-typography,
+.ant-table, .ant-menu, .ant-btn, .ant-segmented, .ant-select {
+  font-size: 15px !important;
+}
+.ant-typography-secondary,
+.ant-segmented-item-label {
+  color: #1F2937 !important;
+}
+.tp-chat-bar .anticon-robot {
+  font-size: 26px;
+}
+
+/* Recording indicator */
+.tp-rec-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #C81E1E;
+  animation: tp-blink 1s steps(2, start) infinite;
+}
+@keyframes tp-blink {
+  to { visibility: hidden; }
+}
+
+/* Priority and status labels: dark text that is easy to read */
+.ant-tag.ant-tag-red { color: #A8201A !important; background: #FDDCD9 !important; }
+.ant-tag.ant-tag-orange { color: #704800 !important; background: #FFE7A8 !important; }
+.ant-tag.ant-tag-green, .ant-tag.ant-tag-success { color: #145A2C !important; background: #CFEFD8 !important; }
+.ant-tag.ant-tag-warning { color: #704800 !important; background: #FFF0CE !important; }
+.ant-tag.ant-tag-processing { color: #1E3A8A !important; background: #DCE7FF !important; }
