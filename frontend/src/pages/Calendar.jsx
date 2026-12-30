@@ -171,7 +171,7 @@ function Calendar() {
             height: 6,
             margin: "0 auto",
             borderRadius: "50%",
-            background: "#8B6FD6",
+            background: "#1D4ED8",
           }}
         />
       ) : null;
@@ -185,7 +185,7 @@ function Calendar() {
           <div
             key={task._id}
             style={{
-              background: "#F2EDFF",
+              background: "#DCE7FF",
               borderRadius: 5,
               padding: "4px 6px",
               marginBottom: 5,
@@ -199,7 +199,7 @@ function Calendar() {
                 <Text
                   style={{
                     fontSize: 11,
-                    color: "#684CA8",
+                    color: "#1E40AF",
                   }}
                 >
                   {task.title}
@@ -232,7 +232,7 @@ function Calendar() {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#8B6FD6",
+          colorPrimary: "#1D4ED8",
           borderRadius: 10,
           fontFamily: "Arial, sans-serif",
         },
@@ -244,7 +244,7 @@ function Calendar() {
           minHeight: "100vh",
           display: "flex",
           flexDirection: "row",
-          background: "#FAF8FF",
+          background: "#EFF4FF",
         }}
       >
 
@@ -254,7 +254,7 @@ function Calendar() {
           style={{
             flex: 1,
             minWidth: 0,
-            background: "#FAF8FF",
+            background: "#EFF4FF",
           }}
         >
 
@@ -278,7 +278,7 @@ function Calendar() {
                 <Title
                   level={2}
                   style={{
-                    color: "#33264F",
+                    color: "#0B1B3F",
                     margin: 0,
                   }}
                 >
@@ -308,7 +308,7 @@ function Calendar() {
               bordered={false}
               style={{
                 borderRadius: 16,
-                boxShadow: "0 3px 15px rgba(51,38,79,0.05)",
+                boxShadow: "0 3px 15px rgba(11,27,63,0.05)",
               }}
               styles={{ body: { padding: isMobile ? 12 : 24 } }}
             >
@@ -332,7 +332,7 @@ function Calendar() {
                     level={3}
                     style={{
                       margin: 0,
-                      color: "#33264F",
+                      color: "#0B1B3F",
                     }}
                   >
                     {currentDate.format("MMMM YYYY")}
@@ -411,7 +411,7 @@ function Calendar() {
               style={{
                 marginTop: 24,
                 borderRadius: 16,
-                boxShadow: "0 3px 15px rgba(51,38,79,0.05)",
+                boxShadow: "0 3px 15px rgba(11,27,63,0.05)",
               }}
             >
 
@@ -432,7 +432,7 @@ function Calendar() {
 
                     <CalendarOutlined
                       style={{
-                        color: "#8B6FD6",
+                        color: "#1D4ED8",
                         fontSize: 20,
                       }}
                     />
@@ -466,9 +466,9 @@ function Calendar() {
                     size="small"
                     style={{
                       marginBottom: 10,
-                      background: "#FAF8FF",
+                      background: "#EFF4FF",
                       borderRadius: 10,
-                      border: "1px solid #EEE8FA",
+                      border: "1px solid #DCE7FF",
                     }}
                   >
 

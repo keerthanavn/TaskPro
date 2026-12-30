@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import axios from "axios";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   Layout,
@@ -37,6 +38,9 @@ import {
 } from "@ant-design/icons";
 
 import Sidebar from "../components/Sidebar";
+import TaskFilters from "../components/TaskFilters";
+import StatusCheckbox from "../components/StatusCheckbox";
+import { NO_FILTERS, matchesFilters } from "../components/taskFilter";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -59,9 +63,15 @@ function MyTasks() {
   const [loading, setLoading] = useState(false);
 
   const [searchText, setSearchText] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All");
+  const [filters, setFilters] = useState(NO_FILTERS);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // The Dashboard can ask this page to open a task or the Add Task form
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [isModalOpen, setIsModalOpen] = useState(
+    () => location.state?.add === true
+  );
   const [editingTask, setEditingTask] = useState(null);
 
   const [categories, setCategories] = useState([]);
@@ -156,6 +166,25 @@ function MyTasks() {
     const loadData = async () => {
       const categoryData = await fetchCategories();
       await fetchTasks(categoryData || []);
+
+      const { openTaskId } = location.state || {};
+      // Forget the request, so a page reload does not repeat it
+      if (location.state) navigate(location.pathname, { replace: true });
+
+      if (openTaskId) {
+        try {
+          const response = await axios.get(
+            `${API_URL}/${openTaskId}`,
+            getAuthConfig()
+          );
+          setSelectedTask(formatTask(response.data, categoryData || []));
+          setIsDetailsOpen(true);
+        } catch (error) {
+          message.error(
+            error.response?.data?.detail || "Unable to load task details"
+          );
+        }
+      }
     };
 
     loadData();
@@ -169,6 +198,12 @@ function MyTasks() {
       await fetchTasks(categoryData);
     }
   };
+
+  // Reload when the chat pop-up changes a task
+  useEffect(() => {
+    window.addEventListener("tasksChanged", handleRefresh);
+    return () => window.removeEventListener("tasksChanged", handleRefresh);
+  });
 
   // OPEN ADD TASK MODAL
   const openAddModal = () => {
@@ -437,11 +472,7 @@ const openDrawerEdit = async () => {
       task.title.toLowerCase().includes(searchText.toLowerCase()) ||
       task.category.toLowerCase().includes(searchText.toLowerCase());
 
-    const matchesStatus =
-      filterStatus === "All" ||
-      task.status === filterStatus;
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesFilters(task, filters);
   });
 
   // STATUS TAG
@@ -460,7 +491,7 @@ const openDrawerEdit = async () => {
   );
 
   // PRIORITY TAG
-  const getPriorityTag = (priority) => (
+  const getPriorityTag = (priority) => !priority ? "-" : (
     <Tag
       color={
         priority === "High"
@@ -474,8 +505,26 @@ const openDrawerEdit = async () => {
     </Tag>
   );
 
-  // MAIN TABLE: ONLY THREE COLUMNS
+  // MAIN TABLE (category and priority are hidden on phones)
   const columns = [
+    {
+      key: "done",
+      width: 44,
+      render: (_, record) => (
+        <StatusCheckbox
+          taskId={record.id}
+          title={record.title}
+          status={record.status}
+          onChanged={(updated) =>
+            setTasks((list) =>
+              list.map((task) =>
+                task.id === record.id ? formatTask(updated) : task
+              )
+            )
+          }
+        />
+      ),
+    },
     {
       title: "Task Name",
       dataIndex: "title",
@@ -484,7 +533,7 @@ const openDrawerEdit = async () => {
         <Text
           strong
           style={{
-            color: "#33264F",
+            color: "#0B1B3F",
             overflowWrap: "anywhere",
           }}
         >
@@ -499,6 +548,23 @@ const openDrawerEdit = async () => {
       width: isMobile ? 110 : 160,
       render: (date) => date || "-",
     },
+    ...(isMobile
+      ? []
+      : [
+          {
+            title: "Category",
+            dataIndex: "category",
+            key: "category",
+            width: 150,
+          },
+          {
+            title: "Priority",
+            dataIndex: "priority",
+            key: "priority",
+            width: 110,
+            render: (priority) => getPriorityTag(priority),
+          },
+        ]),
     {
       title: "Status",
       dataIndex: "status",
@@ -515,14 +581,14 @@ const openDrawerEdit = async () => {
         width: "100%",
         maxWidth: "100%",
         flexDirection: "row",
-        background: "#FAF8FF",
+        background: "#EFF4FF",
       }}
     >
       <Sidebar />
 
       <Layout
         style={{
-          background: "#FAF8FF",
+          background: "#EFF4FF",
           flex: 1,
           minWidth: 0,
         }}
@@ -530,7 +596,7 @@ const openDrawerEdit = async () => {
         <Content
           style={{
             padding: isMobile ? 12 : 20,
-            paddingTop: isMobile ? 65 : 20,
+            paddingTop: isMobile ? 12 : 20,
             minWidth: 0,
           }}
         >
@@ -549,7 +615,7 @@ const openDrawerEdit = async () => {
               <Title
                 level={2}
                 style={{
-                  color: "#33264F",
+                  color: "#0B1B3F",
                   marginBottom: 5,
                 }}
               >
@@ -566,7 +632,7 @@ const openDrawerEdit = async () => {
               icon={<PlusOutlined />}
               onClick={openAddModal}
               style={{
-                background: "#8B6FD6",
+                background: "#1D4ED8",
                 height: 42,
               }}
             >
@@ -586,7 +652,7 @@ const openDrawerEdit = async () => {
             <Space
               wrap
               style={{
-                marginBottom: 24,
+                marginBottom: 16,
                 width: "100%",
               }}
             >
@@ -609,22 +675,15 @@ const openDrawerEdit = async () => {
                 }}
                 allowClear
               />
-
-              <Select
-                value={filterStatus}
-                onChange={setFilterStatus}
-                style={{
-                  width: isMobile ? "100%" : 160,
-                  maxWidth: "100%",
-                }}
-                options={[
-                  { label: "All Tasks", value: "All" },
-                  { label: "Pending", value: "Pending" },
-                  { label: "In Progress", value: "In Progress" },
-                  { label: "Completed", value: "Completed" },
-                ]}
-              />
             </Space>
+
+            <div style={{ marginBottom: 16 }}>
+              <TaskFilters
+                value={filters}
+                onChange={setFilters}
+                categories={categories}
+              />
+            </div>
 
             <Table
               columns={columns}
@@ -849,7 +908,7 @@ const openDrawerEdit = async () => {
                         type="primary"
                         icon={<EditOutlined />}
                         onClick={() => handleSaveTask("drawer")}
-                        style={{ background: "#8B6FD6" }}
+                        style={{ background: "#1D4ED8" }}
                       >
                         Save Changes
                       </Button>
@@ -860,7 +919,7 @@ const openDrawerEdit = async () => {
                     <Title
                       level={4}
                       style={{
-                        color: "#33264F",
+                        color: "#0B1B3F",
                         overflowWrap: "anywhere",
                       }}
                     >
@@ -955,7 +1014,7 @@ const openDrawerEdit = async () => {
                         type="primary"
                         icon={<EditOutlined />}
                         onClick={openDrawerEdit}
-                        style={{ background: "#8B6FD6" }}
+                        style={{ background: "#1D4ED8" }}
                       >
                         Edit Task
                       </Button>
@@ -979,13 +1038,14 @@ const openDrawerEdit = async () => {
             onOk={() => handleSaveTask("modal")}
             okText="Add Task"
             okButtonProps={{
-              style: { background: "#8B6FD6" },
+              style: { background: "#1D4ED8" },
             }}
             destroyOnHidden
           >
             <Form
               form={form}
               layout="vertical"
+              initialValues={{ priority: "Medium", status: "Pending" }}
               style={{ marginTop: 20 }}
             >
               <Form.Item

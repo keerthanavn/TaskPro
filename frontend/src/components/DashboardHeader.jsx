@@ -8,19 +8,22 @@ import {
   Space,
   message,
   Grid,
+  Input,
+  Button,
 } from "antd";
 
 import {
   UserOutlined,
-  BellOutlined,
+  PlusOutlined,
+  SearchOutlined,
 } from "@ant-design/icons";
 
 import { getProfilePicture } from "../services/userService";
 
 const { Title, Paragraph, Text } = Typography;
 
-function DashboardHeader() {
-  const primaryColor = "#8B6FD6";
+function DashboardHeader({ dueToday = 0, highToday = 0, search, onSearch, onNewTask }) {
+  const primaryColor = "#1D4ED8";
   const screens = Grid.useBreakpoint();
 const isMobile = !screens.md;
 
@@ -97,96 +100,75 @@ const isMobile = !screens.md;
     };
   }, [profileImage]);
 
- 
-return (
-  <div
-    style={{
-      display: "flex",
-      flexDirection: isMobile ? "column" : "row",
-      justifyContent: "space-between",
-      alignItems: isMobile ? "stretch" : "center",
-      gap: 16,
-      marginBottom: 30,
-      width: "100%",
-      minWidth: 0,
-    }}
-  >
-    {/* LEFT SECTION */}
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = (user?.name || "").split(" ")[0];
+  const summary =
+    dueToday === 0
+      ? "No tasks are due today."
+      : `${dueToday} ${dueToday === 1 ? "task is" : "tasks are"} due today, ${highToday} of them high priority.`;
 
-    <div style={{ minWidth: 0 }}>
-      <Title
-        level={2}
-        style={{
-          color: "#33264F",
-          marginBottom: 5,
-          fontSize: isMobile ? 22 : 30,
-        }}
-      >
-        Welcome Back!
-      </Title>
-
-      <Paragraph
-        style={{
-          color: "#777084",
-          margin: 0,
-          fontSize: isMobile ? 13 : 15,
-        }}
-      >
-        Here's what's happening with your tasks today.
-      </Paragraph>
-    </div>
-
-    {/* RIGHT SECTION */}
-
+  return (
     <div
       style={{
         display: "flex",
-        alignItems: "center",
+        flexWrap: "wrap",
         justifyContent: "space-between",
-        width: isMobile ? "100%" : "auto",
+        alignItems: "center",
         gap: 16,
+        marginBottom: 20,
       }}
     >
-      <BellOutlined
+      <div style={{ minWidth: 0 }}>
+        <Title level={2} style={{ margin: 0, fontSize: isMobile ? 22 : 28 }}>
+          {firstName ? `${greeting}, ${firstName}` : greeting}
+        </Title>
+        <Paragraph style={{ color: "#1F2937", margin: 0 }}>{summary}</Paragraph>
+      </div>
+
+      <div
         style={{
-          fontSize: 22,
-          color: primaryColor,
-          cursor: "pointer",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 12,
+          width: isMobile ? "100%" : "auto",
         }}
-      />
-
-      <Space size="small" align="center">
-        <Avatar
-          size={42}
-          src={profileImage}
-          style={{
-            backgroundColor: primaryColor,
-            flexShrink: 0,
-          }}
-          icon={!profileImage && <UserOutlined />}
+      >
+        <Input
+          size="large"
+          aria-label="Search tasks"
+          placeholder="Search tasks..."
+          prefix={<SearchOutlined />}
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+          allowClear
+          style={{ width: isMobile ? "100%" : 260, borderRadius: 22 }}
         />
-
-        <div>
-          <Text strong style={{ color: "#33264F" }}>
-            {user?.name || "User"}
-          </Text>
-
-          <br />
-
-          <Text
-            style={{
-              fontSize: 12,
-              color: "#777084",
-            }}
+        {!isMobile && (
+          <Button
+            type="primary"
+            size="large"
+            shape="round"
+            icon={<PlusOutlined />}
+            onClick={onNewTask}
           >
-            Welcome
-          </Text>
-        </div>
-      </Space>
+            New task
+          </Button>
+        )}
+        <Space size="small" align="center">
+          <Avatar
+            size={42}
+            src={profileImage}
+            style={{ backgroundColor: primaryColor, flexShrink: 0 }}
+            icon={!profileImage && <UserOutlined />}
+          />
+          <Text strong>{user?.name || "User"}</Text>
+        </Space>
+      </div>
     </div>
-  </div>
-);
-
+  );
 }
 
 export default DashboardHeader;

@@ -183,6 +183,7 @@ def get_all_tasks(
                 "title": 1,
                 "due_date": 1,
                 "status": 1,
+                "priority": 1,
                 "category_id": 1
             }
         )
@@ -194,6 +195,7 @@ def get_all_tasks(
             "title": task.get("title"),
             "due_date": task.get("due_date"),
             "status": task.get("status"),
+            "priority": task.get("priority"),
             "category_id": str(task["category_id"])
             if task.get("category_id") else None
         }

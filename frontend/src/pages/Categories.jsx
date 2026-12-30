@@ -176,7 +176,7 @@ function Categories() {
       key: "name",
       width: 200,
       render: (name) => (
-        <Text strong style={{ color: "#33264F" }}>
+        <Text strong style={{ color: "#0B1B3F" }}>
           {name}
         </Text>
       ),
@@ -191,7 +191,7 @@ function Categories() {
           <Button
             type="text"
             icon={<EditOutlined />}
-            style={{ color: "#8B6FD6" }}
+            style={{ color: "#1D4ED8" }}
             onClick={() => handleEditCategory(record)}
           />
 
@@ -219,7 +219,7 @@ function Categories() {
         minHeight: "100vh",
         display: "flex",
         flexDirection: "row",
-        background: "#FAF8FF",
+        background: "#EFF4FF",
       }}
     >
       <Sidebar />
@@ -228,7 +228,7 @@ function Categories() {
         style={{
           flex: 1,
           minWidth: 0,
-          background: "#FAF8FF",
+          background: "#EFF4FF",
         }}
       >
         <Content style={{ padding: 30 }}>
@@ -249,7 +249,7 @@ function Categories() {
                 level={2}
                 style={{
                   margin: 0,
-                  color: "#33264F",
+                  color: "#0B1B3F",
                 }}
               >
                 Categories
@@ -265,7 +265,7 @@ function Categories() {
               icon={<PlusOutlined />}
               onClick={openAddModal}
               style={{
-                background: "#8B6FD6",
+                background: "#1D4ED8",
                 height: 40,
               }}
             >
@@ -287,7 +287,7 @@ function Categories() {
               level={2}
               style={{
                 margin: "5px 0 0",
-                color: "#8B6FD6",
+                color: "#1D4ED8",
               }}
             >
               {categories.length}
@@ -368,7 +368,7 @@ function Categories() {
             confirmLoading={saving}
             okText={editingCategory ? "Update" : "Create"}
             okButtonProps={{
-              style: { background: "#8B6FD6" },
+              style: { background: "#1D4ED8" },
             }}
           >
             <Space

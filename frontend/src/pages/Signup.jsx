@@ -25,7 +25,7 @@ import axios from "axios";
 const { Title, Paragraph, Text } = Typography;
 
 function Signup() {
-  const primaryColor = "#8B6FD6";
+  const primaryColor = "#1D4ED8";
 
   const navigate = useNavigate();
 
@@ -100,7 +100,7 @@ function Signup() {
     <div
       style={{
         minHeight: "100svh",
-        background: "#FAF8FF",
+        background: "#EFF4FF",
         fontFamily: "Arial, sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -130,7 +130,7 @@ function Signup() {
           </Title>
         </Space>
 
-        <Text style={{ color: "#777084" }}>
+        <Text style={{ color: "#1F2937" }}>
           Already have an account?
         </Text>
       </div>
@@ -145,7 +145,7 @@ function Signup() {
           alignItems: "center",
           padding: "30px 20px 60px",
           background:
-            "linear-gradient(135deg, #F2ECFF, #FFFFFF, #EDE5FF)",
+            "linear-gradient(135deg, #DCE7FF, #FFFFFF, #DCE7FF)",
         }}
       >
         <Card
@@ -153,7 +153,7 @@ function Signup() {
             width: "100%",
             maxWidth: 450,
             borderRadius: 16,
-            boxShadow: "0 8px 30px rgba(139,111,214,0.12)",
+            boxShadow: "0 8px 30px rgba(29,78,216,0.12)",
           }}
           styles={{
             body: {
@@ -173,14 +173,14 @@ function Signup() {
             <Title
               level={2}
               style={{
-                color: "#33264F",
+                color: "#0B1B3F",
                 marginBottom: 8,
               }}
             >
               Create Account
             </Title>
 
-            <Paragraph style={{ color: "#777084" }}>
+            <Paragraph style={{ color: "#1F2937" }}>
               Join TaskPro and organize your day better.
             </Paragraph>
           </div>
@@ -213,7 +213,7 @@ function Signup() {
                 size="large"
                 prefix={
                   <UserOutlined
-                    style={{ color: "#A99ACB" }}
+                    style={{ color: "#5B76B8" }}
                   />
                 }
                 placeholder="Enter your full name"
@@ -240,7 +240,7 @@ function Signup() {
                 size="large"
                 prefix={
                   <MailOutlined
-                    style={{ color: "#A99ACB" }}
+                    style={{ color: "#5B76B8" }}
                   />
                 }
                 placeholder="Enter your email"
@@ -275,7 +275,7 @@ function Signup() {
                 size="large"
                 prefix={
                   <LockOutlined
-                    style={{ color: "#A99ACB" }}
+                    style={{ color: "#5B76B8" }}
                   />
                 }
                 placeholder="Create a password"
@@ -290,13 +290,13 @@ function Signup() {
                   marginTop: -18,
                   marginBottom: 20,
                   padding: 14,
-                  background: "#FAF8FF",
+                  background: "#EFF4FF",
                   borderRadius: 8,
                 }}
               >
                 <Text
                   strong
-                  style={{ color: "#33264F" }}
+                  style={{ color: "#0B1B3F" }}
                 >
                   Password requirements
                 </Text>
@@ -369,7 +369,7 @@ function Signup() {
                 size="large"
                 prefix={
                   <LockOutlined
-                    style={{ color: "#A99ACB" }}
+                    style={{ color: "#5B76B8" }}
                   />
                 }
                 placeholder="Confirm your password"
@@ -405,7 +405,7 @@ function Signup() {
               marginTop: 10,
             }}
           >
-            <Text style={{ color: "#777084" }}>
+            <Text style={{ color: "#1F2937" }}>
               Already have an account?{" "}
             </Text>
 

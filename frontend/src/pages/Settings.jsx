@@ -217,7 +217,7 @@ function Settings() {
         minHeight: "100vh",
         display: "flex",
         flexDirection: "row",
-        background: "#FAF8FF",
+        background: "#EFF4FF",
       }}
     >
       <Sidebar />
@@ -226,7 +226,7 @@ function Settings() {
         style={{
           flex: 1,
           minWidth: 0,
-          background: "#FAF8FF",
+          background: "#EFF4FF",
         }}
       >
         <Content style={{ padding: 28 }}>
@@ -236,7 +236,7 @@ function Settings() {
             <Title
               level={2}
               style={{
-                color: "#33264F",
+                color: "#0B1B3F",
                 margin: 0,
               }}
             >
@@ -254,14 +254,14 @@ function Settings() {
             style={{
               borderRadius: 16,
               marginBottom: 24,
-              boxShadow: "0 3px 15px rgba(51,38,79,0.05)",
+              boxShadow: "0 3px 15px rgba(11,27,63,0.05)",
             }}
           >
             <Space style={{ marginBottom: 24 }}>
               <Avatar
                 size={45}
                 icon={<UserOutlined />}
-                style={{ background: "#8B6FD6" }}
+                style={{ background: "#1D4ED8" }}
               />
 
               <div>
@@ -292,8 +292,8 @@ function Settings() {
                 src={profileImage}
                 icon={!profileImage && <UserOutlined />}
                 style={{
-                  background: "#8B6FD6",
-                  border: "4px solid #E9DFFF",
+                  background: "#1D4ED8",
+                  border: "4px solid #DCE7FF",
                 }}
               />
 
@@ -419,14 +419,14 @@ function Settings() {
             style={{
               borderRadius: 16,
               marginBottom: 24,
-              boxShadow: "0 3px 15px rgba(51,38,79,0.05)",
+              boxShadow: "0 3px 15px rgba(11,27,63,0.05)",
             }}
           >
             <Space style={{ marginBottom: 24 }}>
               <Avatar
                 size={45}
                 icon={<LockOutlined />}
-                style={{ background: "#8B6FD6" }}
+                style={{ background: "#1D4ED8" }}
               />
 
               <div>
