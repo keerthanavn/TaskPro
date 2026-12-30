@@ -244,7 +244,7 @@ function ChatPanel({ compact = false, active = true }) {
                     >
                       <div
                         style={{
-                          background: mine ? "#1D4ED8" : "#DCE7FF",
+                          background: mine ? "#2563EB" : "#DCE7FF",
                           color: mine ? "#FFFFFF" : "#0B1B3F",
                           borderRadius: 12,
                           padding: "8px 12px",

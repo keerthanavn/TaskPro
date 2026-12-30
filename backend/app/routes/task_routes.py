@@ -14,20 +14,18 @@ from fastapi import (
     Form
 )
 from fastapi.responses import FileResponse
-from app.database import tasks_collection, categories_collection
+from app.database import (
+    activity_collection,
+    categories_collection,
+    comments_collection,
+    tasks_collection,
+)
 from app.utils.auth import get_current_user
+from app.services import subtask_service, task_access, task_events, team_task_service
+from app.schemas.team_task_schema import TaskAssignment, TaskCancel
 from app.utils.file_upload import save_task_file
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 UPLOAD_FOLDER = "uploads/task_files"
-# Convert MongoDB values into JSON-friendly values
-def serialize_task(task):
-    task["_id"] = str(task["_id"])
-    task["user_id"] = str(task["user_id"])
-
-    if "category_id" in task:
-        task["category_id"] = str(task["category_id"])
-
-    return task
 # Get a safe local attachment path.
 # Supports both new task-wise folders and older common-folder uploads.
 def get_attachment_path(attachment, task_id=None):
@@ -165,7 +163,7 @@ def create_task(
 
     return {
         "message": "Task created successfully",
-        "task": serialize_task(created_task)
+        "task": task_access.present(created_task, "owner")
     }
 
 
@@ -176,28 +174,46 @@ def create_task(
 def get_all_tasks(
     current_user: dict = Depends(get_current_user)
 ):
-    tasks = list(
+    # My personal tasks and the team tasks assigned to me
+    fields = {
+        "title": 1,
+        "due_date": 1,
+        "status": 1,
+        "priority": 1,
+        "category_id": 1,
+        "team_id": 1,
+        "assignee_id": 1,
+        "assigned_by": 1
+    }
+    mine = task_access.my_work_query(current_user["_id"])
+    tasks = list(tasks_collection.find(mine, fields))
+    # And, to read, the team tasks where only a subtask is mine
+    helping = list(
         tasks_collection.find(
-            {"user_id": current_user["_id"]},
-            {
-                "title": 1,
-                "due_date": 1,
-                "status": 1,
-                "priority": 1,
-                "category_id": 1
-            }
+            task_access.helping_query(current_user["_id"], [t["_id"] for t in tasks]),
+            fields
         )
     )
+    helping_ids = {task["_id"] for task in helping}
+    tasks += helping
+    subtasks = subtask_service.by_parent([task["_id"] for task in tasks])
 
     return [
         {
             "_id": str(task["_id"]),
+            "subtasks": subtask_service.for_user(
+                subtasks.get(task["_id"], []),
+                current_user,
+                everything=task["_id"] not in helping_ids
+            ),
+            "can_change_status": task["_id"] not in helping_ids,
             "title": task.get("title"),
             "due_date": task.get("due_date"),
             "status": task.get("status"),
             "priority": task.get("priority"),
             "category_id": str(task["category_id"])
-            if task.get("category_id") else None
+            if task.get("category_id") else None,
+            **task_access.team_fields(task)
         }
         for task in tasks
     ]
@@ -208,26 +224,9 @@ def get_task(
     task_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        object_id = ObjectId(task_id)
-    except InvalidId:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid task ID"
-        )
+    task, access = task_access.require_task(task_id, current_user)
 
-    task = tasks_collection.find_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
-
-    if not task:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
-
-    return serialize_task(task)
+    return task_access.present(task, access)
 
 # GET TASK FOR EDITING
 @router.get("/{task_id}/edit")
@@ -235,34 +234,20 @@ def get_task_for_edit(
     task_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        object_id = ObjectId(task_id)
-    except InvalidId:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid task ID"
-        )
-
-    task = tasks_collection.find_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
-
-    if not task:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
+    task, access = task_access.require_full_access(task_id, current_user)
+    details = task_access.present(task, access)
 
     return {
-        "id": str(task["_id"]),
+        **task_access.team_fields(task),
+        "access": access,
+        "id": details["_id"],
         "title": task.get("title"),
         "description": task.get("description", ""),
-        "category_id": str(task["category_id"]),
+        "category_id": details.get("category_id"),
         "due_date": task.get("due_date"),
         "priority": task.get("priority"),
         "status": task.get("status"),
-        "attachments": task.get("attachments", [])
+        "attachments": details.get("attachments", [])
     }
 
 
@@ -281,24 +266,27 @@ def update_task(
     remove_attachments: list[str] = Form(default=[]),
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        object_id = ObjectId(task_id)
-    except InvalidId:
+    existing_task, access = task_access.require_task(task_id, current_user)
+    object_id = existing_task["_id"]
+
+    if access == "viewer":
         raise HTTPException(
-            status_code=400,
-            detail="Invalid task ID"
+            status_code=403,
+            detail="This task is assigned to someone else. You can only view it."
         )
 
-    existing_task = tasks_collection.find_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
+    # Someone a task is assigned to may change only its status
+    if access == "assignee":
+        other_changes = [title, description, category_id, due_date, priority]
 
-    if not existing_task:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
+        if any(v is not None for v in other_changes) or files or remove_attachments:
+            raise HTTPException(
+                status_code=403,
+                detail="Only a team manager can edit this task. You can change the status."
+            )
+
+        if existing_task.get("cancelled_at"):
+            raise HTTPException(status_code=400, detail="This task was cancelled")
 
     update_data = {}
 
@@ -325,10 +313,15 @@ def update_task(
 
         category_exists = categories_collection.find_one({
             "_id": category_object_id,
-            "user_id": current_user["_id"]
+            "user_id": existing_task["user_id"]
         })
 
-        if not category_exists:
+        # Categories belong to the task's creator. Another manager may send
+        # the current one back unchanged, but cannot pick a different one.
+        unchanged = category_object_id == existing_task.get("category_id")
+        own_task = existing_task["user_id"] == current_user["_id"]
+
+        if not unchanged and (not own_task or not category_exists):
             raise HTTPException(
                 status_code=404,
                 detail="Category not found"
@@ -371,23 +364,27 @@ def update_task(
     # Save new attachments inside the same task folder
     new_attachments = save_attachments(files, task_id)
 
-    update_data["attachments"] = (
-        remaining_attachments + new_attachments
-    )
+    # Rewrite the list only when files changed, so two people do not undo
+    # each other's work
+    if new_attachments or removed_attachments:
+        update_data["attachments"] = remaining_attachments + new_attachments
+
+    if existing_task.get("team_id"):
+        update_data["updated_at"] = datetime.now(timezone.utc)
+        update_data["updated_by"] = current_user["_id"]
+
+    changes = {
+        **({"$set": update_data} if update_data else {}),
+        **({"$unset": unset_data} if unset_data else {})
+    }
 
     try:
-        result = tasks_collection.update_one(
-            {
-                "_id": object_id,
-                "user_id": current_user["_id"]
-            },
-            {
-                "$set": update_data,
-                **({"$unset": unset_data} if unset_data else {})
-            }
+        result = changes and tasks_collection.update_one(
+            {"_id": object_id},
+            changes
         )
 
-        if result.matched_count == 0:
+        if changes and result.matched_count == 0:
             raise HTTPException(
                 status_code=404,
                 detail="Task not found"
@@ -403,14 +400,12 @@ def update_task(
     except OSError:
         pass
 
-    updated_task = tasks_collection.find_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
+    updated_task = tasks_collection.find_one({"_id": object_id})
+    task_events.task_updated(existing_task, updated_task, current_user)
 
     return {
         "message": "Task updated successfully",
-        "task": serialize_task(updated_task)
+        "task": task_access.present(updated_task, access)
     }
 
 
@@ -421,24 +416,7 @@ def download_attachment(
     stored_name: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        object_id = ObjectId(task_id)
-    except InvalidId:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid task ID"
-        )
-
-    task = tasks_collection.find_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
-
-    if not task:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
+    task, _ = task_access.require_task(task_id, current_user)
 
     attachment = next(
         (
@@ -475,29 +453,13 @@ def delete_task(
     task_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        object_id = ObjectId(task_id)
-    except InvalidId:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid task ID"
-        )
+    task, _ = task_access.require_full_access(task_id, current_user)
 
-    task = tasks_collection.find_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
-
-    if not task:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
-
-    tasks_collection.delete_one({
-        "_id": object_id,
-        "user_id": current_user["_id"]
-    })
+    tasks_collection.delete_one({"_id": task["_id"]})
+    tasks_collection.delete_many({"parent_task_id": task["_id"]})
+    comments_collection.delete_many({"task_id": task["_id"]})
+    activity_collection.delete_many({"task_id": task["_id"]})
+    task_events.task_deleted(task, current_user)
 
     # Delete attachment files
     remove_attachment_files(
@@ -517,3 +479,27 @@ def delete_task(
     return {
         "message": "Task deleted successfully"
     }
+
+
+# ASSIGN OR REASSIGN
+@router.put("/{task_id}/assignment")
+def assign_task(
+    task_id: str,
+    assignment: TaskAssignment,
+    current_user: dict = Depends(get_current_user)
+):
+    team_task_service.assign_task(task_id, assignment, current_user)
+
+    return {"message": "Task assigned"}
+
+
+# CANCEL OR RESTORE
+@router.put("/{task_id}/cancel")
+def cancel_task(
+    task_id: str,
+    body: TaskCancel,
+    current_user: dict = Depends(get_current_user)
+):
+    team_task_service.set_cancelled(task_id, body.cancelled, current_user)
+
+    return {"message": "Task cancelled" if body.cancelled else "Task restored"}

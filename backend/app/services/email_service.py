@@ -1,0 +1,78 @@
+"""Sends plain-text email through SMTP. Settings come from backend/.env."""
+
+import os
+import smtplib
+from email.message import EmailMessage
+from email.utils import formataddr
+
+TIMEOUT_SECONDS = 20
+
+
+def is_configured():
+    return all(
+        os.getenv(name) for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
+    )
+
+
+def one_line(text):
+    """Names typed by users must not add lines to an email header."""
+    return " ".join(str(text).split())
+
+
+def app_url():
+    return (os.getenv("APP_URL") or "http://localhost:5173").rstrip("/")
+
+
+def _password():
+    password = os.getenv("SMTP_PASSWORD")
+
+    # Google shows app passwords in groups of four with spaces
+    if "gmail" in (os.getenv("SMTP_HOST") or ""):
+        password = password.replace(" ", "")
+
+    return password
+
+
+def send_email(to, subject, body, from_name="TaskPro", reply_to=None):
+    message = EmailMessage()
+    message["From"] = formataddr(
+        (one_line(from_name), os.getenv("SMTP_FROM") or os.getenv("SMTP_USER"))
+    )
+    message["To"] = to
+    message["Subject"] = one_line(subject)
+
+    if reply_to:
+        message["Reply-To"] = reply_to
+
+    message.set_content(body)
+
+    port = int(os.getenv("SMTP_PORT") or 587)
+    # Port 465 is encrypted from the start; 587 switches to encryption after
+    connect = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
+
+    with connect(os.getenv("SMTP_HOST"), port, timeout=TIMEOUT_SECONDS) as server:
+        if port != 465:
+            server.starttls()
+
+        server.login(os.getenv("SMTP_USER"), _password())
+        server.send_message(message)
+
+
+def explain(error):
+    """A short reason that is safe to show and contains no secrets."""
+    if isinstance(error, smtplib.SMTPAuthenticationError):
+        return (
+            "The mail server refused the email or password. For Gmail, "
+            "SMTP_PASSWORD must be an App password, not your normal password."
+        )
+
+    # smtplib's errors are also OSError, so the specific ones come first
+    if isinstance(error, (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError)) or (
+        isinstance(error, OSError) and not isinstance(error, smtplib.SMTPException)
+    ):
+        return (
+            "The connection to the mail server was closed or blocked. Check "
+            "SMTP_HOST and SMTP_PORT (587 or 465), then your antivirus or network."
+        )
+
+    return f"The mail server did not accept the message ({type(error).__name__})."

@@ -191,7 +191,7 @@ function Categories() {
           <Button
             type="text"
             icon={<EditOutlined />}
-            style={{ color: "#1D4ED8" }}
+            style={{ color: "#2563EB" }}
             onClick={() => handleEditCategory(record)}
           />
 
@@ -219,7 +219,7 @@ function Categories() {
         minHeight: "100vh",
         display: "flex",
         flexDirection: "row",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
       }}
     >
       <Sidebar />
@@ -228,7 +228,7 @@ function Categories() {
         style={{
           flex: 1,
           minWidth: 0,
-          background: "#EFF4FF",
+          background: "#F6F9FF",
         }}
       >
         <Content style={{ padding: 30 }}>
@@ -265,7 +265,7 @@ function Categories() {
               icon={<PlusOutlined />}
               onClick={openAddModal}
               style={{
-                background: "#1D4ED8",
+                background: "#2563EB",
                 height: 40,
               }}
             >
@@ -287,7 +287,7 @@ function Categories() {
               level={2}
               style={{
                 margin: "5px 0 0",
-                color: "#1D4ED8",
+                color: "#2563EB",
               }}
             >
               {categories.length}
@@ -368,7 +368,7 @@ function Categories() {
             confirmLoading={saving}
             okText={editingCategory ? "Update" : "Create"}
             okButtonProps={{
-              style: { background: "#1D4ED8" },
+              style: { background: "#2563EB" },
             }}
           >
             <Space

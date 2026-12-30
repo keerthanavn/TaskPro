@@ -198,7 +198,7 @@ function SmartCapture() {
           disabled={extracting}
         >
           <p>
-            <InboxOutlined style={{ fontSize: 36, color: "#1D4ED8" }} />
+            <InboxOutlined style={{ fontSize: 36, color: "#2563EB" }} />
           </p>
           <p>{file ? file.name : "Click or drag a file here"}</p>
           <Text type="secondary">PDF, DOCX, TXT, PNG or JPG, up to 10 MB</Text>
@@ -212,12 +212,12 @@ function SmartCapture() {
       style={{
         minHeight: "100vh",
         flexDirection: "row",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
       }}
     >
       <Sidebar />
 
-      <Layout style={{ flex: 1, minWidth: 0, background: "#EFF4FF" }}>
+      <Layout style={{ flex: 1, minWidth: 0, background: "#F6F9FF" }}>
         <Content style={{ padding: 20 }}>
           <Title level={2} style={{ color: "#0B1B3F", marginBottom: 5 }}>
             Smart Capture

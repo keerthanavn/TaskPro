@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   AppstoreOutlined,
@@ -13,19 +13,32 @@ import {
   BarChartOutlined,
   CarryOutOutlined,
   RobotOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 
 import { Typography, Menu, Button, Drawer, Grid } from "antd";
 
 import { useNavigate, useLocation } from "react-router-dom";
 
+import api from "../services/api";
+import NotificationBell from "./NotificationBell";
+
 const { Title } = Typography;
 
 function Sidebar() {
-  const primaryColor = "#1D4ED8";
+  const primaryColor = "#2563EB";
 
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Reminders are sent by the user's clock, so tell the server the time zone
+  useEffect(() => {
+    if (!localStorage.getItem("access_token")) return;
+
+    api
+      .put("/settings/timezone", { offset: new Date().getTimezoneOffset() })
+      .catch(() => {});
+  }, []);
 
   // Control mobile drawer
   const [open, setOpen] = useState(false);
@@ -38,6 +51,7 @@ function Sidebar() {
   const menuItems = [
     { key: "dashboard", icon: <AppstoreOutlined />, label: "Dashboard" },
     { key: "tasks", icon: <UnorderedListOutlined />, label: "My Tasks" },
+    { key: "teams", icon: <TeamOutlined />, label: "Teams" },
     { key: "calendar", icon: <CalendarOutlined />, label: "Calendar" },
     { key: "categories", icon: <TagsOutlined />, label: "Categories" },
     { key: "smart-capture", icon: <ThunderboltOutlined />, label: "Smart Capture" },
@@ -61,6 +75,8 @@ function Sidebar() {
       ? "calendar"
       : location.pathname === "/categories"
       ? "categories"
+      : location.pathname.startsWith("/teams")
+      ? "teams"
       : location.pathname === "/settings"
       ? "settings"
       : "";
@@ -75,6 +91,7 @@ function Sidebar() {
       reports: "/reports",
       calendar: "/calendar",
       categories: "/categories",
+      teams: "/teams",
       settings: "/settings",
     };
 
@@ -122,6 +139,8 @@ function Sidebar() {
 
     return (
       <>
+        <NotificationBell className="tp-bell-floating" />
+
         <nav className="tp-bottom-nav" aria-label="Main">
           {tabs.map(([key, label, icon]) => (
             <button
@@ -190,7 +209,10 @@ function Sidebar() {
         >
           <CarryOutOutlined style={{ fontSize: 20 }} />
         </span>
-        <strong style={{ fontSize: 18, color: "#0B1B3F" }}>TaskPro</strong>
+        <strong style={{ fontSize: 18, color: "#0B1B3F", flex: 1 }}>
+          TaskPro
+        </strong>
+        <NotificationBell />
       </div>
 
       {sidebarContent}

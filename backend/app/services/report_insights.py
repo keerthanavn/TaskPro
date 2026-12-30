@@ -46,6 +46,14 @@ def insights(user_id, period: str, today: date, offset: int) -> InsightResponse:
             message="Not enough task data for this period to make observations."
         )
 
+    # The task lists are for the charts on screen; the model only needs the numbers
+    report.pop("groups")
+    days = report.pop("days")
+    if period == "weekly":
+        report["days"] = [
+            {key: value for key, value in day.items() if key != "tasks"} for day in days
+        ]
+
     result = ai_client.generate(SYSTEM_PROMPT, json.dumps(report), Insights)
 
     return InsightResponse(

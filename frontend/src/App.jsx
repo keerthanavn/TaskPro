@@ -15,6 +15,8 @@ import Categories from "./pages/Categories";
 import SmartCapture from "./pages/SmartCapture";
 import AskTaskPro from "./pages/AskTaskPro";
 import ProductivityReports from "./pages/ProductivityReports";
+import Teams from "./pages/Teams";
+import TeamDetail from "./pages/TeamDetail";
 function App() {
   return (
     <ConfigProvider theme={theme}>
@@ -31,6 +33,8 @@ function App() {
           <Route path="/smart-capture" element={<SmartCapture />} />
           <Route path="/ask-taskpro" element={<AskTaskPro />} />
           <Route path="/reports" element={<ProductivityReports />} />
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/teams/:teamId" element={<TeamDetail />} />
         </Routes>
         <ChatWidget />
       </BrowserRouter>

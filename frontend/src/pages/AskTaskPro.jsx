@@ -9,11 +9,11 @@ const { Title, Text } = Typography;
 function AskTaskPro() {
   return (
     <Layout
-      style={{ minHeight: "100vh", flexDirection: "row", background: "#EFF4FF" }}
+      style={{ minHeight: "100vh", flexDirection: "row", background: "#F6F9FF" }}
     >
       <Sidebar />
 
-      <Layout style={{ flex: 1, minWidth: 0, background: "#EFF4FF" }}>
+      <Layout style={{ flex: 1, minWidth: 0, background: "#F6F9FF" }}>
         <Content style={{ padding: 20 }}>
           <Title level={2} style={{ color: "#0B1B3F", marginBottom: 5 }}>
             Ask TaskPro

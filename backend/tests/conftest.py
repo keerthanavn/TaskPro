@@ -19,6 +19,12 @@ os.environ["MONGO_URI"] = "mongodb://test.invalid"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-123456"
 os.environ["JWT_ALGORITHM"] = "HS256"
 pymongo.MongoClient = mongomock.MongoClient
+# Tests must never send real email, even if .env has mail settings
+for name in (
+    "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM",
+    "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "TOKEN_ENCRYPTION_KEY",
+):
+    os.environ[name] = ""
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -50,6 +56,15 @@ def clean_database():
         database.users_collection,
         database.tasks_collection,
         database.categories_collection,
+        database.teams_collection,
+        database.team_members_collection,
+        database.notifications_collection,
+        database.google_accounts_collection,
+        database.oauth_states_collection,
+        database.calendar_events_collection,
+        database.comments_collection,
+        database.activity_collection,
+        database.inbox_collection,
     ):
         collection.delete_many({})
 

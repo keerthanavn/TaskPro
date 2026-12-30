@@ -23,7 +23,7 @@ import {
 const { Title, Paragraph, Text } = Typography;
 
 function Login() {
-  const primaryColor = "#1D4ED8";
+  const primaryColor = "#2563EB";
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
@@ -68,7 +68,7 @@ function Login() {
     <div
       style={{
         minHeight: "100svh",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
         fontFamily: "Arial, sans-serif",
         display: "flex",
         flexDirection: "column",

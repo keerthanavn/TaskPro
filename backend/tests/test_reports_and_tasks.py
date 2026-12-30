@@ -66,6 +66,26 @@ def test_weekly_boundaries_and_parts_add_up(client, alice):
     assert sunday["completed_on"] is None
 
 
+def test_task_lists_match_the_numbers(client, alice, bob):
+    alice.task("done", status="Completed")
+    alice.task("working", status="In Progress")
+    alice.task("late", due="2026-12-20")
+    alice.task("soon", due="2027-01-02")
+    bob.task("not mine")
+
+    for period in ("daily", "weekly"):
+        result = report(client, alice, period)
+        groups, summary = result["groups"], result["summary"]
+        for key in ("completed", "pending", "in_progress", "overdue"):
+            assert len(groups[key]) == summary[key], (period, key)
+        titles = [t["title"] for items in groups.values() for t in items]
+        titles += [t["title"] for day in result["days"] for t in day["tasks"]]
+        assert "not mine" not in titles
+
+    assert [t["title"] for t in report(client, alice, "daily")["groups"]["upcoming"]] == ["soon"]
+    assert report(client, alice, "weekly")["groups"]["older_overdue"][0]["title"] == "late"
+
+
 def test_insights_receive_python_numbers_only(client, ai, alice, bob):
     alice.task("mine")
     bob.task("not mine")

@@ -23,7 +23,7 @@ import { getProfilePicture } from "../services/userService";
 const { Title, Paragraph, Text } = Typography;
 
 function DashboardHeader({ dueToday = 0, highToday = 0, search, onSearch, onNewTask }) {
-  const primaryColor = "#1D4ED8";
+  const primaryColor = "#2563EB";
   const screens = Grid.useBreakpoint();
 const isMobile = !screens.md;
 

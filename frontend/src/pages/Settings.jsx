@@ -23,6 +23,8 @@ import {
 } from "@ant-design/icons";
 
 import Sidebar from "../components/Sidebar";
+import NotificationCard from "../components/settings/NotificationCard";
+import GoogleCalendarCard from "../components/settings/GoogleCalendarCard";
 import api from "../services/api";
 
 import {
@@ -217,7 +219,7 @@ function Settings() {
         minHeight: "100vh",
         display: "flex",
         flexDirection: "row",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
       }}
     >
       <Sidebar />
@@ -226,7 +228,7 @@ function Settings() {
         style={{
           flex: 1,
           minWidth: 0,
-          background: "#EFF4FF",
+          background: "#F6F9FF",
         }}
       >
         <Content style={{ padding: 28 }}>
@@ -261,7 +263,7 @@ function Settings() {
               <Avatar
                 size={45}
                 icon={<UserOutlined />}
-                style={{ background: "#1D4ED8" }}
+                style={{ background: "#2563EB" }}
               />
 
               <div>
@@ -292,7 +294,7 @@ function Settings() {
                 src={profileImage}
                 icon={!profileImage && <UserOutlined />}
                 style={{
-                  background: "#1D4ED8",
+                  background: "#2563EB",
                   border: "4px solid #DCE7FF",
                 }}
               />
@@ -413,6 +415,9 @@ function Settings() {
             </Form>
           </Card>
 
+          <NotificationCard />
+          <GoogleCalendarCard />
+
           {/* Password Settings */}
           <Card
             bordered={false}
@@ -426,7 +431,7 @@ function Settings() {
               <Avatar
                 size={45}
                 icon={<LockOutlined />}
-                style={{ background: "#1D4ED8" }}
+                style={{ background: "#2563EB" }}
               />
 
               <div>
