@@ -1,4 +1,5 @@
 
+import { API_URL } from "../config";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -14,11 +15,12 @@ import {
 } from "antd";
 
 import {
-  AppstoreOutlined,
   MailOutlined,
   LockOutlined,
   ArrowRightOutlined,
 } from "@ant-design/icons";
+
+import Logo from "../components/Logo";
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -33,7 +35,7 @@ function Login() {
       setLoading(true);
 
       const response = await axios.post(
-        "http://127.0.0.1:8000/auth/login",
+        `${API_URL}/auth/login`,
         {
           email: values.email,
           password: values.password,
@@ -84,9 +86,7 @@ function Login() {
         }}
       >
         <Space size="small">
-          <AppstoreOutlined
-            style={{ fontSize: 30, color: primaryColor }}
-          />
+          <Logo size={34} />
 
           <Title level={3} style={{ margin: 0, color: primaryColor }}>
             TaskPro
@@ -180,7 +180,17 @@ function Login() {
               />
             </Form.Item>
 
-            <Form.Item style={{ marginTop: 30 }}>
+            <div style={{ textAlign: "right", marginTop: -12 }}>
+              <Text
+                strong
+                style={{ color: primaryColor, cursor: "pointer" }}
+                onClick={() => navigate("/forgot-password")}
+              >
+                Forgot password?
+              </Text>
+            </div>
+
+            <Form.Item style={{ marginTop: 18 }}>
               <Button
                 type="primary"
                 htmlType="submit"

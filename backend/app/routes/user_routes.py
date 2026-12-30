@@ -16,9 +16,11 @@ from app.schemas.user_schema import UserCreate
 
 from app.utils.security import hash_password
 from app.utils.auth import get_current_user
+from app.utils.file_check import image_type
+from app.utils import rate_limit
 from app.utils.accounts import find_by_email, normalize_email
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 
 from fastapi import Response
 
@@ -33,7 +35,10 @@ router = APIRouter(
 # REGISTER USER
 # REGISTER USER
 @router.post("/register")
-def register_user(user: UserCreate):
+def register_user(user: UserCreate, request: Request):
+
+    address = request.client.host if request.client else "unknown"
+    rate_limit.hit(("register", address), 10, 3600)
 
     # Check whether email already exists
     if find_by_email(user.email):
@@ -115,7 +120,7 @@ def upload_profile_picture(
         )
 
     # Read image data
-    image_data = file.file.read()
+    image_data = file.file.read(5 * 1024 * 1024 + 1)
 
     # Check image size (maximum 5 MB)
     if len(image_data) > 5 * 1024 * 1024:
@@ -124,13 +129,22 @@ def upload_profile_picture(
             detail="Image must be smaller than 5 MB"
         )
 
+    # Trust the content, not what the browser says it is
+    real_type = image_type(image_data)
+
+    if not real_type:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please upload a JPG, PNG, GIF or WEBP picture"
+        )
+
     # Update the logged-in user's profile picture
     users_collection.update_one(
         {"_id": current_user["_id"]},
         {
             "$set": {
                 "profile_picture": Binary(image_data),
-                "profile_picture_type": file.content_type
+                "profile_picture_type": real_type
             }
         }
     )

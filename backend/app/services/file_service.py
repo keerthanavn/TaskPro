@@ -7,7 +7,7 @@ from fastapi import HTTPException
 
 from app.database import tasks_collection
 from app.services import task_access, task_events
-from app.utils.file_upload import UPLOAD_FOLDER, save_task_file
+from app.utils.file_upload import UPLOAD_FOLDER, delete_from_cloud, save_task_file
 
 MAX_FILES = 20
 
@@ -30,8 +30,11 @@ def _stamp(user):
     return {"updated_at": datetime.now(timezone.utc), "updated_by": user["_id"]}
 
 
-def _remove_local(task_id, stored_name):
-    path = os.path.join(UPLOAD_FOLDER, str(task_id), os.path.basename(stored_name))
+def _remove_copies(task_id, attachment):
+    delete_from_cloud(attachment)
+    path = os.path.join(
+        UPLOAD_FOLDER, str(task_id), os.path.basename(attachment["stored_name"])
+    )
 
     if os.path.isfile(path):
         os.remove(path)
@@ -56,7 +59,7 @@ def add_files(task_id, files, user):
             )
     except Exception:
         for item in saved:
-            _remove_local(task["_id"], item["stored_name"])
+            _remove_copies(task["_id"], item)
         raise
 
     tasks_collection.update_one(
@@ -88,7 +91,7 @@ def delete_own_file(task_id, stored_name, user):
         {"_id": task["_id"]},
         {"$pull": {"attachments": {"stored_name": stored_name}}, "$set": _stamp(user)},
     )
-    _remove_local(task["_id"], stored_name)
+    _remove_copies(task["_id"], found)
     task_events.task_updated(
         task, tasks_collection.find_one({"_id": task["_id"]}), user
     )

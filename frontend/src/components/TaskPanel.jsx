@@ -1,3 +1,4 @@
+import { API_URL as SERVER_URL } from "../config";
 import { useCallback, useEffect, useState } from "react";
 import dayjs from "dayjs";
 import axios from "axios";
@@ -32,7 +33,7 @@ import TaskTabs from "./TaskTabs";
 
 const { Title, Text } = Typography;
 
-const API_URL = "http://127.0.0.1:8000/tasks";
+const TASKS_URL = `${SERVER_URL}/tasks`;
 
 const getAuthConfig = () => ({
   headers: {
@@ -73,8 +74,8 @@ function TaskPanel({
 
   const load = () =>
     Promise.all([
-      axios.get("http://127.0.0.1:8000/categories/", getAuthConfig()),
-      axios.get(`${API_URL}/${taskId}`, getAuthConfig()),
+      axios.get(`${SERVER_URL}/categories/`, getAuthConfig()),
+      axios.get(`${TASKS_URL}/${taskId}`, getAuthConfig()),
     ])
       .then(([list, found]) => {
         setCategories(list.data);
@@ -112,7 +113,7 @@ const openDrawerEdit = async () => {
 
   try {
     const response = await axios.get(
-      `${API_URL}/${task.id}/edit`,
+      `${TASKS_URL}/${task.id}/edit`,
       getAuthConfig()
     );
 
@@ -160,7 +161,7 @@ const openDrawerEdit = async () => {
 
     try {
       const response = await axios.get(
-        `${API_URL}/${record.id}/attachments/${encodeURIComponent(
+        `${TASKS_URL}/${record.id}/attachments/${encodeURIComponent(
           attachment.stored_name
         )}`,
         {
@@ -235,7 +236,7 @@ const openDrawerEdit = async () => {
       );
 
       const response = await axios.put(
-        `${API_URL}/${editingTask.id}`,
+        `${TASKS_URL}/${editingTask.id}`,
         formData,
         getAuthConfig()
       );
@@ -261,7 +262,7 @@ const openDrawerEdit = async () => {
 
     try {
       const response = await axios.put(
-        `${API_URL}/${task.id}`,
+        `${TASKS_URL}/${task.id}`,
         formData,
         getAuthConfig()
       );
@@ -278,7 +279,7 @@ const openDrawerEdit = async () => {
   // DELETE TASK
   const handleDeleteTask = async (id) => {
     try {
-      await axios.delete(`${API_URL}/${id}`, getAuthConfig());
+      await axios.delete(`${TASKS_URL}/${id}`, getAuthConfig());
       onDeleted(id);
       close();
       message.success("Task deleted successfully");

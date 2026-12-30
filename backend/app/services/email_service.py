@@ -1,11 +1,16 @@
-"""Sends plain-text email through SMTP. Settings come from backend/.env."""
+"""Sends email (HTML design with a plain-text copy) through SMTP. Settings come from backend/.env."""
 
 import os
 import smtplib
 from email.message import EmailMessage
 from email.utils import formataddr
+from pathlib import Path
+
+from app import config
+from app.services import email_template
 
 TIMEOUT_SECONDS = 20
+LOGO = Path(__file__).resolve().parents[1] / "assets" / "logo.png"
 
 
 def is_configured():
@@ -20,7 +25,7 @@ def one_line(text):
 
 
 def app_url():
-    return (os.getenv("APP_URL") or "http://localhost:5173").rstrip("/")
+    return config.app_url()
 
 
 def _password():
@@ -44,7 +49,15 @@ def send_email(to, subject, body, from_name="TaskPro", reply_to=None):
     if reply_to:
         message["Reply-To"] = reply_to
 
+    # Mail apps that cannot show the design show the plain text
     message.set_content(body)
+    message.add_alternative(
+        email_template.render(one_line(subject), body), subtype="html"
+    )
+    # The logo travels inside the email, so it shows without a public website
+    message.get_payload()[1].add_related(
+        LOGO.read_bytes(), "image", "png", cid="<taskpro-logo>", filename="logo.png"
+    )
 
     port = int(os.getenv("SMTP_PORT") or 587)
     # Port 465 is encrypted from the start; 587 switches to encryption after

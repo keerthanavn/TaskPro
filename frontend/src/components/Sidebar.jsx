@@ -11,7 +11,6 @@ import {
   ThunderboltOutlined,
   MenuOutlined,
   BarChartOutlined,
-  CarryOutOutlined,
   RobotOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
@@ -21,6 +20,7 @@ import { Typography, Menu, Button, Drawer, Grid } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import api from "../services/api";
+import Logo from "./Logo";
 import NotificationBell from "./NotificationBell";
 import { clearSession } from "../services/session";
 
@@ -122,7 +122,9 @@ function Sidebar() {
               label: "Logout",
             },
           ]}
-          onClick={() => {
+          onClick={async () => {
+            // End the login on the server too; leave even if it cannot be reached
+            await api.post("/auth/logout").catch(() => {});
             clearSession();
             navigate("/login");
           }}
@@ -165,7 +167,8 @@ function Sidebar() {
 
         <Drawer
           title={
-            <Title level={4} style={{ color: primaryColor, margin: 0 }}>
+            <Title level={4} style={{ color: primaryColor, margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+              <Logo size={28} />
               TaskPro
             </Title>
           }
@@ -198,21 +201,7 @@ function Sidebar() {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px 22px" }}>
-        <span
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 10,
-            background: primaryColor,
-            color: "#fff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontWeight: 700,
-          }}
-        >
-          <CarryOutOutlined style={{ fontSize: 20 }} />
-        </span>
+        <Logo size={34} />
         <strong style={{ fontSize: 18, color: "#0B1B3F", flex: 1 }}>
           TaskPro
         </strong>

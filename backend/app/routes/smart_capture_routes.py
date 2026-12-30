@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from app.database import categories_collection
 from app.schemas.smart_capture_schema import CaptureResponse, TextCaptureRequest
 from app.utils.auth import get_current_user
+from app.utils import rate_limit
 from app.utils.document_text import extract_text
 from app.utils.task_extractor import extract_tasks
 
@@ -27,6 +28,7 @@ def capture_from_text(
     request: TextCaptureRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    rate_limit.hit(("capture", current_user["_id"]), 10, 60)
     drafts = extract_tasks(
         request.text, request.today, _user_categories(current_user)
     )
@@ -40,6 +42,7 @@ def capture_from_file(
     today: date = Form(...),
     current_user: dict = Depends(get_current_user),
 ):
+    rate_limit.hit(("capture", current_user["_id"]), 10, 60)
     text = extract_text(file)
     drafts = extract_tasks(text, today, _user_categories(current_user))
 

@@ -1,4 +1,5 @@
 
+import { API_URL } from "../config";
 import {
   Button,
   Card,
@@ -10,7 +11,6 @@ import {
 } from "antd";
 
 import {
-  AppstoreOutlined,
   UserOutlined,
   MailOutlined,
   LockOutlined,
@@ -21,6 +21,8 @@ import {
 
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+
+import Logo from "../components/Logo";
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -64,7 +66,7 @@ function Signup() {
     try {
       // Send user details to FastAPI
       const response = await axios.post(
-        "http://127.0.0.1:8000/users/register",
+        `${API_URL}/users/register`,
         {
           name: values.name,
           email: values.email,
@@ -118,9 +120,7 @@ function Signup() {
         }}
       >
         <Space size="small">
-          <AppstoreOutlined
-            style={{ fontSize: 30, color: primaryColor }}
-          />
+          <Logo size={34} />
 
           <Title
             level={3}
