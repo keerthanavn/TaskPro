@@ -14,7 +14,7 @@ import {
 } from "@mui/icons-material";
 
 function Welcome() {
-  const primaryColor = "#1D4ED8";
+  const primaryColor = "#2563EB";
   const navigate = useNavigate();
 
   return (
@@ -23,7 +23,7 @@ function Welcome() {
         minHeight: "100svh",
         display: "flex",
         flexDirection: "column",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
         fontFamily: "Arial, sans-serif",
       }}
     >

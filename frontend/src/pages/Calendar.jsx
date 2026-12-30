@@ -171,7 +171,7 @@ function Calendar() {
             height: 6,
             margin: "0 auto",
             borderRadius: "50%",
-            background: "#1D4ED8",
+            background: "#2563EB",
           }}
         />
       ) : null;
@@ -232,7 +232,7 @@ function Calendar() {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: "#1D4ED8",
+          colorPrimary: "#2563EB",
           borderRadius: 10,
           fontFamily: "Arial, sans-serif",
         },
@@ -244,7 +244,7 @@ function Calendar() {
           minHeight: "100vh",
           display: "flex",
           flexDirection: "row",
-          background: "#EFF4FF",
+          background: "#F6F9FF",
         }}
       >
 
@@ -254,7 +254,7 @@ function Calendar() {
           style={{
             flex: 1,
             minWidth: 0,
-            background: "#EFF4FF",
+            background: "#F6F9FF",
           }}
         >
 
@@ -432,7 +432,7 @@ function Calendar() {
 
                     <CalendarOutlined
                       style={{
-                        color: "#1D4ED8",
+                        color: "#2563EB",
                         fontSize: 20,
                       }}
                     />
@@ -466,7 +466,7 @@ function Calendar() {
                     size="small"
                     style={{
                       marginBottom: 10,
-                      background: "#EFF4FF",
+                      background: "#F6F9FF",
                       borderRadius: 10,
                       border: "1px solid #DCE7FF",
                     }}

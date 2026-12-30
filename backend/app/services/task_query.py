@@ -1,4 +1,5 @@
-"""Read-only task queries. Every query is limited to the signed-in user."""
+"""Read-only task queries. Every query is limited to the signed-in user's work:
+personal tasks and team tasks assigned to them."""
 
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -6,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from bson import ObjectId
 
 from app.database import categories_collection, tasks_collection
+from app.services.task_access import my_work_query
 
 FIELDS = {
     "title": 1,
@@ -15,6 +17,7 @@ FIELDS = {
     "priority": 1,
     "status": 1,
     "completed_at": 1,
+    "team_id": 1,
 }
 
 
@@ -45,9 +48,11 @@ def user_categories(user_id) -> list[dict]:
 
 
 def user_tasks(user_id, query: dict | None = None) -> list[dict]:
-    # user_id is applied last so that no other filter can replace it
+    # The user's scope is a separate condition, so no filter can replace it
     return list(
-        tasks_collection.find({**(query or {}), "user_id": user_id}, FIELDS)
+        tasks_collection.find(
+            {"$and": [my_work_query(user_id), query or {}]}, FIELDS
+        )
     )
 
 
@@ -146,7 +151,9 @@ def to_item(task: dict, category_names: dict) -> dict:
         "title": task.get("title") or "(untitled)",
         "description": task.get("description") or "",
         "category_id": str(category_id) if category_id else None,
-        "category_name": category_names.get(category_id, "Unknown"),
+        "category_name": category_names.get(
+            category_id, "Team task" if task.get("team_id") else "Unknown"
+        ),
         "due_date": task.get("due_date"),
         "priority": task.get("priority"),
         "status": task.get("status"),

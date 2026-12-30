@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-import dayjs from "dayjs";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -17,22 +16,15 @@ import {
   Form,
   DatePicker,
   Space,
-  Popconfirm,
   message,
   Upload,
   Grid,
-  Drawer,
-  Descriptions,
 } from "antd";
 
 import {
   PlusOutlined,
-  EditOutlined,
-  DeleteOutlined,
   SearchOutlined,
   UploadOutlined,
-  PaperClipOutlined,
-  FilePdfOutlined,
   ReloadOutlined,
   ArrowLeftOutlined,
 } from "@ant-design/icons";
@@ -40,6 +32,9 @@ import {
 import Sidebar from "../components/Sidebar";
 import TaskFilters from "../components/TaskFilters";
 import StatusCheckbox from "../components/StatusCheckbox";
+import TaskPanel from "../components/TaskPanel";
+import { treeCell } from "../components/treeCell";
+import SubtaskCell from "../components/SubtaskCell";
 import { NO_FILTERS, matchesFilters } from "../components/taskFilter";
 
 const { Content } = Layout;
@@ -64,6 +59,8 @@ function MyTasks() {
 
   const [searchText, setSearchText] = useState("");
   const [filters, setFilters] = useState(NO_FILTERS);
+  // The task shown in the side panel
+  const [openTaskId, setOpenTaskId] = useState(null);
 
   // The Dashboard can ask this page to open a task or the Add Task form
   const location = useLocation();
@@ -72,26 +69,17 @@ function MyTasks() {
   const [isModalOpen, setIsModalOpen] = useState(
     () => location.state?.add === true
   );
-  const [editingTask, setEditingTask] = useState(null);
-
   const [categories, setCategories] = useState([]);
   const [categoryLoading, setCategoryLoading] = useState(false);
 
-  // Separate forms for Add Task and Drawer Edit
   const [form] = Form.useForm();
-  const [drawerForm] = Form.useForm();
 
   const [selectedFiles, setSelectedFiles] = useState([]);
-  const [removedAttachments, setRemovedAttachments] = useState([]);
 
   // Responsive breakpoint
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
 
-  // Task details Drawer
-  const [selectedTask, setSelectedTask] = useState(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [isDrawerEdit, setIsDrawerEdit] = useState(false);
 
   // Convert backend task data into frontend format
   const formatTask = (task, categoryList = categories) => {
@@ -103,7 +91,7 @@ function MyTasks() {
       ...task,
       id: task._id || task.id,
       dueDate: task.due_date,
-      category: matchedCategory?.name || "Unknown",
+      category: matchedCategory?.name || task.category_name || "Unknown",
       attachments: task.attachments || [],
     };
   };
@@ -171,20 +159,7 @@ function MyTasks() {
       // Forget the request, so a page reload does not repeat it
       if (location.state) navigate(location.pathname, { replace: true });
 
-      if (openTaskId) {
-        try {
-          const response = await axios.get(
-            `${API_URL}/${openTaskId}`,
-            getAuthConfig()
-          );
-          setSelectedTask(formatTask(response.data, categoryData || []));
-          setIsDetailsOpen(true);
-        } catch (error) {
-          message.error(
-            error.response?.data?.detail || "Unable to load task details"
-          );
-        }
-      }
+      if (openTaskId) setOpenTaskId(openTaskId);
     };
 
     loadData();
@@ -207,7 +182,6 @@ function MyTasks() {
 
   // OPEN ADD TASK MODAL
   const openAddModal = () => {
-    setEditingTask(null);
     setSelectedFiles([]);
 
     form.resetFields();
@@ -220,151 +194,18 @@ function MyTasks() {
     setIsModalOpen(true);
   };
 
-  // OPEN TASK DETAILS
-  // OPEN TASK DETAILS
-const openTaskDetails = async (record) => {
-  try {
-    const response = await axios.get(
-      `${API_URL}/${record.id}`,
-      getAuthConfig()
-    );
+  // A notification was clicked while this page is open
+  useEffect(() => {
+    const open = (event) => setOpenTaskId(event.detail);
 
-    const taskDetails = formatTask(response.data);
+    window.addEventListener("openTask", open);
+    return () => window.removeEventListener("openTask", open);
+  });
 
-    setSelectedTask(taskDetails);
-    setIsDrawerEdit(false);
-    setIsDetailsOpen(true);
-
-  } catch (error) {
-    console.error(error);
-
-    message.error(
-      error.response?.data?.detail ||
-      "Unable to load task details"
-    );
-  }
-};
-
-  // OPEN EDIT MODE INSIDE THE SAME DRAWER
-  
-// OPEN EDIT MODE INSIDE THE SAME DRAWER
-const openDrawerEdit = async () => {
-  if (!selectedTask) return;
-
-  try {
-    const response = await axios.get(
-      `${API_URL}/${selectedTask.id}/edit`,
-      getAuthConfig()
-    );
-
-    const latestTask = formatTask(response.data);
-
-    setSelectedTask(latestTask);
-    setEditingTask(latestTask);
-
-    drawerForm.setFieldsValue({
-      title: latestTask.title,
-      description: latestTask.description,
-      category_id: latestTask.category_id,
-      dueDate: latestTask.dueDate
-        ? dayjs(latestTask.dueDate)
-        : null,
-      priority: latestTask.priority,
-      status: latestTask.status,
-    });
-
-    setSelectedFiles([]);
-    setRemovedAttachments([]);
-    setIsDrawerEdit(true);
-
-  } catch (error) {
-    console.error(error);
-
-    message.error(
-      error.response?.data?.detail ||
-      "Unable to fetch task for editing"
-    );
-  }
-};
-
-  // CANCEL DRAWER EDIT
-  const cancelDrawerEdit = () => {
-    setIsDrawerEdit(false);
-    setEditingTask(null);
-    setSelectedFiles([]);
-    drawerForm.resetFields();
-  };
-
-  // OPEN OR DOWNLOAD ATTACHMENT
-  const handleOpenAttachment = async (record, attachment) => {
-    const newWindow = window.open("about:blank", "_blank");
-
+  // CREATE TASK
+  const handleSaveTask = async () => {
     try {
-      const response = await axios.get(
-        `${API_URL}/${record.id}/attachments/${encodeURIComponent(
-          attachment.stored_name
-        )}`,
-        {
-          ...getAuthConfig(),
-          responseType: "blob",
-        }
-      );
-
-      const blob = new Blob([response.data], {
-        type: attachment.file_type || "application/octet-stream",
-      });
-
-      const fileURL = URL.createObjectURL(blob);
-
-      const isPreviewable =
-        attachment.file_type === "application/pdf" ||
-        attachment.file_type?.startsWith("image/");
-
-      if (isPreviewable) {
-        if (newWindow) {
-          newWindow.location.href = fileURL;
-        } else {
-          window.open(fileURL, "_blank");
-        }
-      } else {
-        if (newWindow) {
-          newWindow.close();
-        }
-
-        const link = document.createElement("a");
-        link.href = fileURL;
-        link.download = attachment.original_name;
-
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-
-      setTimeout(() => {
-        URL.revokeObjectURL(fileURL);
-      }, 60000);
-    } catch (error) {
-      console.error(error);
-
-      if (newWindow) {
-        newWindow.close();
-      }
-
-      message.error(
-        error.response?.status === 404
-          ? "Attachment not found on server"
-          : "Unable to open attachment"
-      );
-    }
-  };
-
-  // CREATE OR UPDATE TASK
-  const handleSaveTask = async (formType) => {
-    try {
-      const activeForm =
-        formType === "drawer" ? drawerForm : form;
-
-      const values = await activeForm.validateFields();
+      const values = await form.validateFields();
 
       const formData = new FormData();
 
@@ -378,54 +219,22 @@ const openDrawerEdit = async () => {
       selectedFiles.forEach((file) => {
         formData.append("files", file);
       });
-      if (formType === "drawer") {
-  removedAttachments.forEach((storedName) => {
-    formData.append("remove_attachments", storedName);
-  });
-}
 
-      if (formType === "drawer" && editingTask) {
-        const response = await axios.put(
-          `${API_URL}/${editingTask.id}`,
-          formData,
-          getAuthConfig()
-        );
+      const response = await axios.post(
+        `${API_URL}/`,
+        formData,
+        getAuthConfig()
+      );
 
-        const updatedTask = formatTask(response.data.task);
+      const newTask = formatTask(response.data.task);
 
-        setTasks((previousTasks) =>
-          previousTasks.map((task) =>
-            task.id === editingTask.id ? updatedTask : task
-          )
-        );
+      setTasks((previousTasks) => [...previousTasks, newTask]);
 
-        setSelectedTask(updatedTask);
-        setIsDrawerEdit(false);
-        setEditingTask(null);
-        setSelectedFiles([]);
-        drawerForm.resetFields();
+      setIsModalOpen(false);
+      form.resetFields();
+      setSelectedFiles([]);
 
-        message.success("Task updated successfully");
-      } else {
-        const response = await axios.post(
-          `${API_URL}/`,
-          formData,
-          getAuthConfig()
-        );
-
-        const newTask = formatTask(response.data.task);
-
-        setTasks((previousTasks) => [
-          ...previousTasks,
-          newTask,
-        ]);
-
-        setIsModalOpen(false);
-        form.resetFields();
-        setSelectedFiles([]);
-
-        message.success("Task added successfully");
-      }
+      message.success("Task added successfully");
     } catch (error) {
       if (error.errorFields) {
         return;
@@ -433,36 +242,7 @@ const openDrawerEdit = async () => {
 
       console.error(error);
 
-      message.error(
-        error.response?.data?.detail || "Unable to save task"
-      );
-    }
-  };
-
-  // DELETE TASK
-  const handleDeleteTask = async (id) => {
-    try {
-      await axios.delete(
-        `${API_URL}/${id}`,
-        getAuthConfig()
-      );
-
-      setTasks((previousTasks) =>
-        previousTasks.filter((task) => task.id !== id)
-      );
-
-      setSelectedTask(null);
-      setIsDetailsOpen(false);
-      setIsDrawerEdit(false);
-      setEditingTask(null);
-
-      message.success("Task deleted successfully");
-    } catch (error) {
-      console.error(error);
-
-      message.error(
-        error.response?.data?.detail || "Unable to delete task"
-      );
+      message.error(error.response?.data?.detail || "Unable to save task");
     }
   };
 
@@ -505,12 +285,52 @@ const openDrawerEdit = async () => {
     </Tag>
   );
 
+  const changeTask = (id, change) =>
+    setTasks((list) =>
+      list.map((task) => (task.id === id ? change(task) : task))
+    );
+
+  const changeSubtasks = (taskId, change) =>
+    setTasks((list) =>
+      list.map((task) =>
+        task.id === taskId ? { ...task, subtasks: change(task.subtasks) } : task
+      )
+    );
+
+  const changeSubtask = (taskId, subtaskId, done) =>
+    changeSubtasks(taskId, (subtasks) =>
+      subtasks.map((item) =>
+        item._id === subtaskId
+          ? { ...item, done, status: done ? "Completed" : "Pending" }
+          : item
+      )
+    );
+
+  // Subtasks are child rows of their task, so they stay on its page
+  const rows = filteredTasks.map((task) => ({
+    ...task,
+    children: task.subtasks?.length
+      ? task.subtasks.map((subtask, index) => ({
+          last: index === task.subtasks.length - 1,
+          id: `${task.id}:${subtask._id}`,
+          title: subtask.title,
+          dueDate: subtask.due_date,
+          priority: subtask.priority,
+          status: subtask.status,
+          category: "",
+          subtask,
+          parent: task,
+        }))
+      : undefined,
+  }));
+
   // MAIN TABLE (category and priority are hidden on phones)
   const columns = [
     {
       key: "done",
       width: 44,
-      render: (_, record) => (
+      render: (_, record) =>
+        record.parent || record.can_change_status === false ? null : (
         <StatusCheckbox
           taskId={record.id}
           title={record.title}
@@ -518,7 +338,9 @@ const openDrawerEdit = async () => {
           onChanged={(updated) =>
             setTasks((list) =>
               list.map((task) =>
-                task.id === record.id ? formatTask(updated) : task
+                task.id === record.id
+                  ? { ...task, ...formatTask(updated) }
+                  : task
               )
             )
           }
@@ -529,16 +351,34 @@ const openDrawerEdit = async () => {
       title: "Task Name",
       dataIndex: "title",
       key: "title",
-      render: (title) => (
-        <Text
-          strong
-          style={{
-            color: "#0B1B3F",
-            overflowWrap: "anywhere",
-          }}
-        >
-          {title}
-        </Text>
+      onCell: treeCell,
+      render: (title, record) =>
+        record.parent ? (
+          <SubtaskCell
+            taskId={record.parent.id}
+            subtask={record.subtask}
+            canChange={record.subtask.can_change}
+            onDone={(done) =>
+              changeSubtask(record.parent.id, record.subtask._id, done)
+            }
+          />
+        ) : (
+        <>
+          <Text
+            strong
+            style={{
+              color: "#0B1B3F",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {title}
+          </Text>
+          {record.team_name && (
+            <div>
+              <Tag color="blue">Team: {record.team_name}</Tag>
+            </div>
+          )}
+        </>
       ),
     },
     {
@@ -581,14 +421,14 @@ const openDrawerEdit = async () => {
         width: "100%",
         maxWidth: "100%",
         flexDirection: "row",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
       }}
     >
       <Sidebar />
 
       <Layout
         style={{
-          background: "#EFF4FF",
+          background: "#F6F9FF",
           flex: 1,
           minWidth: 0,
         }}
@@ -632,7 +472,7 @@ const openDrawerEdit = async () => {
               icon={<PlusOutlined />}
               onClick={openAddModal}
               style={{
-                background: "#1D4ED8",
+                background: "#2563EB",
                 height: 42,
               }}
             >
@@ -687,7 +527,14 @@ const openDrawerEdit = async () => {
 
             <Table
               columns={columns}
-              dataSource={filteredTasks}
+              dataSource={rows}
+              expandable={{
+                // Always open, with no expand button
+                expandedRowKeys: rows.map((row) => row.id),
+                expandIcon: () => null,
+                indentSize: 0,
+              }}
+              rowClassName={(record) => (record.parent ? "tp-sub-row" : "")}
               rowKey="id"
               loading={loading}
               pagination={{
@@ -695,8 +542,11 @@ const openDrawerEdit = async () => {
                 showSizeChanger: false,
               }}
               tableLayout="fixed"
+              // Phones slide sideways instead of squeezing the names
+              scroll={isMobile ? { x: 540 } : undefined}
               onRow={(record) => ({
-                onClick: () => openTaskDetails(record),
+                // A subtask row opens its task
+                onClick: () => setOpenTaskId((record.parent || record).id),
                 style: {
                   cursor: "pointer",
                 },
@@ -704,326 +554,20 @@ const openDrawerEdit = async () => {
             />
           </Card>
 
-          {/* TASK DETAILS AND EDIT DRAWER */}
-          <Drawer
-            title={
-              isDrawerEdit ? "Edit Task" : "Task Details"
+          <TaskPanel
+            taskId={openTaskId}
+            onClose={() => setOpenTaskId(null)}
+            onTaskChanged={(updated) =>
+              changeTask(updated.id, (task) => ({
+                ...task,
+                ...formatTask(updated),
+              }))
             }
-            placement="right"
-            width={screens.md ? 520 : "100%"}
-            open={isDetailsOpen}
-            onClose={() => {
-              setIsDetailsOpen(false);
-              setIsDrawerEdit(false);
-              setEditingTask(null);
-              setSelectedFiles([]);
-              drawerForm.resetFields();
-            }}
-          >
-            {selectedTask && (
-              <>
-                {isDrawerEdit ? (
-                  <>
-                    <Form
-                      form={drawerForm}
-                      layout="vertical"
-                    >
-                      <Form.Item
-                        label="Task Name"
-                        name="title"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please enter task name",
-                          },
-                          {
-                            min: 2,
-                            message: "Task name must contain at least 2 characters",
-                          },
-                        ]}
-                      >
-                        <Input placeholder="Enter task name" />
-                      </Form.Item>
-
-                      <Form.Item
-                        label="Description"
-                        name="description"
-                      >
-                        <Input.TextArea
-                          rows={3}
-                          placeholder="Enter task description"
-                        />
-                      </Form.Item>
-
-                      <Form.Item
-                        label="Category"
-                        name="category_id"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please select a category",
-                          },
-                        ]}
-                      >
-                        <Select
-                          placeholder="Select a category"
-                          loading={categoryLoading}
-                          options={categories.map((category) => ({
-                            label: category.name,
-                            value: category._id,
-                          }))}
-                          showSearch
-                          optionFilterProp="label"
-                          notFoundContent="No categories available"
-                        />
-                      </Form.Item>
-
-                      <Form.Item
-                        label="Due Date"
-                        name="dueDate"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please select due date",
-                          },
-                        ]}
-                      >
-                        <DatePicker
-                          style={{ width: "100%" }}
-                          format="YYYY-MM-DD"
-                        />
-                      </Form.Item>
-
-                      <Form.Item
-                        label="Priority"
-                        name="priority"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please select priority",
-                          },
-                        ]}
-                      >
-                        <Select
-                          options={[
-                            { label: "High", value: "High" },
-                            { label: "Medium", value: "Medium" },
-                            { label: "Low", value: "Low" },
-                          ]}
-                        />
-                      </Form.Item>
-
-                      <Form.Item
-                        label="Status"
-                        name="status"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please select status",
-                          },
-                        ]}
-                      >
-                        <Select
-                          options={[
-                            { label: "Pending", value: "Pending" },
-                            { label: "In Progress", value: "In Progress" },
-                            { label: "Completed", value: "Completed" },
-                          ]}
-                        />
-                      </Form.Item>
-
-                      <Form.Item label="Attachments">
-                        {editingTask?.attachments
-  ?.filter(
-    (attachment) =>
-      !removedAttachments.includes(attachment.stored_name)
-  )
-  .map((attachment) => (
-    <Space key={attachment.stored_name}>
-      <Text>{attachment.original_name}</Text>
-
-      <Button
-        danger
-        type="link"
-        onClick={() =>
-          setRemovedAttachments((previous) => [
-            ...previous,
-            attachment.stored_name,
-          ])
-        }
-      >
-        Delete
-      </Button>
-    </Space>
-  ))}
-                        <Upload
-                          multiple
-                          beforeUpload={(file) => {
-                            setSelectedFiles((previous) => [
-                              ...previous,
-                              file,
-                            ]);
-
-                            return false;
-                          }}
-                          onRemove={(file) => {
-                            setSelectedFiles((previous) =>
-                              previous.filter(
-                                (item) => item.uid !== file.uid
-                              )
-                            );
-                          }}
-                          fileList={selectedFiles.map((file) => ({
-                            uid: file.uid,
-                            name: file.name,
-                            status: "done",
-                          }))}
-                        >
-                          <Button icon={<UploadOutlined />}>
-                            Select Files
-                          </Button>
-                        </Upload>
-
-                        <Text
-                          type="secondary"
-                          style={{ fontSize: 12 }}
-                        >
-                          Maximum file size: 10 MB
-                        </Text>
-                      </Form.Item>
-                    </Form>
-
-                    <Space
-                      style={{
-                        width: "100%",
-                        marginTop: 12,
-                        justifyContent: "flex-end",
-                      }}
-                    >
-                      <Button onClick={cancelDrawerEdit}>
-                        Cancel
-                      </Button>
-
-                      <Button
-                        type="primary"
-                        icon={<EditOutlined />}
-                        onClick={() => handleSaveTask("drawer")}
-                        style={{ background: "#1D4ED8" }}
-                      >
-                        Save Changes
-                      </Button>
-                    </Space>
-                  </>
-                ) : (
-                  <>
-                    <Title
-                      level={4}
-                      style={{
-                        color: "#0B1B3F",
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {selectedTask.title}
-                    </Title>
-
-                    <Descriptions
-                      column={1}
-                      bordered
-                      size="small"
-                    >
-                      <Descriptions.Item label="Description">
-                        {selectedTask.description || "-"}
-                      </Descriptions.Item>
-
-                      <Descriptions.Item label="Category">
-                        {selectedTask.category}
-                      </Descriptions.Item>
-
-                      <Descriptions.Item label="Due Date">
-                        {selectedTask.dueDate || "-"}
-                      </Descriptions.Item>
-
-                      <Descriptions.Item label="Priority">
-                        {getPriorityTag(selectedTask.priority)}
-                      </Descriptions.Item>
-
-                      <Descriptions.Item label="Status">
-                        {getStatusTag(selectedTask.status)}
-                      </Descriptions.Item>
-
-                      <Descriptions.Item label="Attachments">
-                        {selectedTask.attachments?.length > 0 ? (
-                          <Space direction="vertical">
-                            {selectedTask.attachments.map(
-                              (attachment, index) => (
-                                <Button
-                                  key={attachment.stored_name || index}
-                                  type="link"
-                                  icon={
-                                    attachment.file_type === "application/pdf"
-                                      ? <FilePdfOutlined />
-                                      : <PaperClipOutlined />
-                                  }
-                                  onClick={() =>
-                                    handleOpenAttachment(
-                                      selectedTask,
-                                      attachment
-                                    )
-                                  }
-                                  style={{
-                                    padding: 0,
-                                    whiteSpace: "normal",
-                                    textAlign: "left",
-                                  }}
-                                >
-                                  {attachment.original_name}
-                                </Button>
-                              )
-                            )}
-                          </Space>
-                        ) : (
-                          <Text type="secondary">
-                            No files attached
-                          </Text>
-                        )}
-                      </Descriptions.Item>
-                    </Descriptions>
-
-                    <Space
-                      style={{
-                        width: "100%",
-                        marginTop: 24,
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <Popconfirm
-                        title="Delete this task?"
-                        description="Are you sure you want to delete this task?"
-                        onConfirm={() =>
-                          handleDeleteTask(selectedTask.id)
-                        }
-                        okText="Yes"
-                        cancelText="No"
-                      >
-                        <Button danger icon={<DeleteOutlined />}>
-                          Delete
-                        </Button>
-                      </Popconfirm>
-
-                      <Button
-                        type="primary"
-                        icon={<EditOutlined />}
-                        onClick={openDrawerEdit}
-                        style={{ background: "#1D4ED8" }}
-                      >
-                        Edit Task
-                      </Button>
-                    </Space>
-                  </>
-                )}
-              </>
-            )}
-          </Drawer>
+            onSubtasksChanged={changeSubtasks}
+            onDeleted={(id) =>
+              setTasks((list) => list.filter((task) => task.id !== id))
+            }
+          />
 
           {/* ADD TASK MODAL */}
           <Modal
@@ -1035,10 +579,10 @@ const openDrawerEdit = async () => {
               setSelectedFiles([]);
               form.resetFields();
             }}
-            onOk={() => handleSaveTask("modal")}
+            onOk={() => handleSaveTask()}
             okText="Add Task"
             okButtonProps={{
-              style: { background: "#1D4ED8" },
+              style: { background: "#2563EB" },
             }}
             destroyOnHidden
           >

@@ -25,7 +25,7 @@ import axios from "axios";
 const { Title, Paragraph, Text } = Typography;
 
 function Signup() {
-  const primaryColor = "#1D4ED8";
+  const primaryColor = "#2563EB";
 
   const navigate = useNavigate();
 
@@ -100,7 +100,7 @@ function Signup() {
     <div
       style={{
         minHeight: "100svh",
-        background: "#EFF4FF",
+        background: "#F6F9FF",
         fontFamily: "Arial, sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -290,7 +290,7 @@ function Signup() {
                   marginTop: -18,
                   marginBottom: 20,
                   padding: 14,
-                  background: "#EFF4FF",
+                  background: "#F6F9FF",
                   borderRadius: 8,
                 }}
               >

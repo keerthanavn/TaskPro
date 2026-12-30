@@ -17,7 +17,7 @@ function TaskStats({ tasks = [], dueToday = [], categoryName }) {
       title: "Total tasks",
       count: total,
       note: `${categories(tasks).size} ${categories(tasks).size === 1 ? "category" : "categories"}`,
-      color: "#1D4ED8",
+      color: "#2563EB",
     },
     {
       title: "Due today",

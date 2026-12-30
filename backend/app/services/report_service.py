@@ -10,6 +10,8 @@ from datetime import date, timedelta
 from app.services import task_query
 
 MAX_LISTED = 5
+# Longest list sent for one clickable part of a chart
+MAX_GROUP = 100
 
 
 def _breakdown(tasks: list[dict], today: date) -> dict:
@@ -33,15 +35,28 @@ def _breakdown(tasks: list[dict], today: date) -> dict:
     return {"total": total, **counts, "completion_percentage": percentage}
 
 
-def _brief(tasks: list[dict]) -> list[dict]:
+def _brief(tasks: list[dict], limit: int = MAX_LISTED) -> list[dict]:
     return [
         {
             "title": task.get("title"),
             "due_date": task.get("due_date"),
             "priority": task.get("priority") or "Not set",
+            "status": task.get("status") or "Pending",
         }
-        for task in task_query.sort_by_due(tasks)[:MAX_LISTED]
+        for task in task_query.sort_by_due(tasks)[:limit]
     ]
+
+
+def _groups(period_tasks, today, **extra):
+    """The tasks behind each number, split the same way as _breakdown."""
+    groups = {"completed": [], "pending": [], "in_progress": [], "overdue": []}
+
+    for task in period_tasks:
+        counts = _breakdown([task], today)
+        groups[next(key for key in groups if counts[key])].append(task)
+
+    groups.update(extra)
+    return {key: _brief(value, MAX_GROUP) for key, value in groups.items()}
 
 
 def _overdue(tasks, today):
@@ -89,6 +104,18 @@ def daily_report(user_id, today: date, offset: int) -> dict:
     summary["overdue"] = len(overdue)
     summary["completed_today"] = _completed_dates(tasks, offset).count(today)
     summary["upcoming_7_days"] = len(upcoming)
+    days = []
+
+    for number in range(1, 8):
+        current = today + timedelta(days=number)
+        due = [t for t in upcoming if t["due_date"] == current.isoformat()]
+        days.append(
+            {
+                "date": current.isoformat(),
+                "day": current.strftime("%a"),
+                "tasks": _brief(due, MAX_GROUP),
+            }
+        )
 
     return {
         "period": "daily",
@@ -96,6 +123,11 @@ def daily_report(user_id, today: date, offset: int) -> dict:
         "summary": summary,
         "overdue_tasks": _brief(overdue),
         "upcoming_tasks": _brief(upcoming),
+        "groups": {
+            **_groups(due_today, today, upcoming=upcoming),
+            "overdue": _brief(overdue, MAX_GROUP),
+        },
+        "days": days,
         "data_notes": _data_notes(tasks),
     }
 
@@ -125,6 +157,7 @@ def weekly_report(user_id, today: date, offset: int) -> dict:
                 "completed_on": (
                     completed_dates.count(current) if current <= today else None
                 ),
+                "tasks": _brief(due, MAX_GROUP),
             }
         )
 
@@ -153,5 +186,8 @@ def weekly_report(user_id, today: date, offset: int) -> dict:
         "days": days,
         "overdue_tasks": _brief(_overdue(tasks, today)),
         "upcoming_tasks": _brief(next_week),
+        "groups": _groups(
+            due_this_week, today, upcoming=next_week, older_overdue=older
+        ),
         "data_notes": _data_notes(tasks),
     }

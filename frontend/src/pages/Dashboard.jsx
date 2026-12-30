@@ -66,8 +66,11 @@ function Dashboard() {
     return () => window.removeEventListener("tasksChanged", load);
   }, [load]);
 
+  // Assigned tasks use the creator's category, so they carry its name
   const categoryName = (id) =>
-    categories.find((item) => item._id === id)?.name || "Unknown";
+    categories.find((item) => item._id === id)?.name ||
+    tasks.find((task) => task.category_id === id)?.category_name ||
+    "Unknown";
 
   const today = dayjs().format("YYYY-MM-DD");
   const dueToday = tasks.filter(
@@ -161,7 +164,7 @@ function Dashboard() {
             width: 150,
             render: categoryName,
           },
-          { title: "Due", dataIndex: "due_date", width: 120, render: dueLabel },
+          { title: "Due", dataIndex: "due_date", width: 140, render: dueLabel },
           {
             title: "Priority",
             dataIndex: "priority",
@@ -179,10 +182,10 @@ function Dashboard() {
   ];
 
   return (
-    <Layout style={{ minHeight: "100vh", flexDirection: "row", background: "#EFF4FF" }}>
+    <Layout style={{ minHeight: "100vh", flexDirection: "row", background: "#F6F9FF" }}>
       <Sidebar />
 
-      <Layout style={{ background: "#EFF4FF", minWidth: 0, flex: "1 1 0%" }}>
+      <Layout style={{ background: "#F6F9FF", minWidth: 0, flex: "1 1 0%" }}>
         <Content style={{ padding: isMobile ? 16 : 24, minWidth: 0 }}>
           <DashboardHeader
             dueToday={dueToday.length}
