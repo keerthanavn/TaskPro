@@ -39,6 +39,7 @@ const { Title, Text } = Typography;
 function Settings() {
   const [profileForm] = Form.useForm();
   const [passwordForm] = Form.useForm();
+  const typedEmail = Form.useWatch("email", profileForm);
 
   const [profileImage, setProfileImage] = useState(null);
 
@@ -155,16 +156,18 @@ function Settings() {
     try {
       setProfileLoading(true);
 
-      const response = await api.put(
-        "/settings/profile",
-        values
-      );
+      const response = await api.put("/settings/profile", {
+        name: values.name,
+        email: values.email,
+        current_password: values.currentPassword,
+      });
 
-      // Update user details in localStorage
+      // Update user details in localStorage (never the password)
       const updatedUser = {
         ...JSON.parse(localStorage.getItem("user") || "{}"),
-        ...values,
+        ...response.data.user,
       };
+      profileForm.setFieldValue("currentPassword", undefined);
 
       localStorage.setItem(
         "user",
@@ -196,8 +199,12 @@ function Settings() {
         {
           current_password: values.currentPassword,
           new_password: values.newPassword,
+          confirm_password: values.confirmPassword,
         }
       );
+
+      // Other logins end now; this one continues with a new token
+      localStorage.setItem("access_token", response.data.access_token);
 
       message.success(response.data.message);
 
@@ -404,6 +411,20 @@ function Settings() {
                 />
               </Form.Item>
 
+              {typedEmail &&
+                typedEmail.trim().toLowerCase() !==
+                  (storedUser.email || "").toLowerCase() && (
+                  <Form.Item
+                    label="Current Password (needed to change email)"
+                    name="currentPassword"
+                    rules={[
+                      { required: true, message: "Enter your current password" },
+                    ]}
+                  >
+                    <Input.Password size="large" autoComplete="current-password" />
+                  </Form.Item>
+                )}
+
               <Button
                 type="primary"
                 htmlType="submit"
@@ -471,6 +492,7 @@ function Settings() {
               <Form.Item
                 label="New Password"
                 name="newPassword"
+                extra="At least 8 characters, with a capital letter, small letter, number and symbol."
                 rules={[
                   {
                     required: true,

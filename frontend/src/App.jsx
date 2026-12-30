@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import theme from "./theme";
 import ChatWidget from "./components/chat/ChatWidget";
+import RequireLogin from "./components/RequireLogin";
 import Welcome from "./pages/Welcome";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -25,16 +26,18 @@ function App() {
           <Route path="/" element={<Welcome />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/tasks" element={<MyTasks />} />
-          <Route path="/calendar" element={<Calendar />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/categories" element={<Categories />} />
-          <Route path="/smart-capture" element={<SmartCapture />} />
-          <Route path="/ask-taskpro" element={<AskTaskPro />} />
-          <Route path="/reports" element={<ProductivityReports />} />
-          <Route path="/teams" element={<Teams />} />
-          <Route path="/teams/:teamId" element={<TeamDetail />} />
+          <Route element={<RequireLogin />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/tasks" element={<MyTasks />} />
+            <Route path="/calendar" element={<Calendar />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/categories" element={<Categories />} />
+            <Route path="/smart-capture" element={<SmartCapture />} />
+            <Route path="/ask-taskpro" element={<AskTaskPro />} />
+            <Route path="/reports" element={<ProductivityReports />} />
+            <Route path="/teams" element={<Teams />} />
+            <Route path="/teams/:teamId" element={<TeamDetail />} />
+          </Route>
         </Routes>
         <ChatWidget />
       </BrowserRouter>
@@ -44,4 +47,4 @@ function App() {
   );
 }
 
-export default App;
+export default App;

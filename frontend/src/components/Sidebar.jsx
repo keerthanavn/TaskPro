@@ -22,6 +22,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import api from "../services/api";
 import NotificationBell from "./NotificationBell";
+import { clearSession } from "../services/session";
 
 const { Title } = Typography;
 
@@ -121,7 +122,10 @@ function Sidebar() {
               label: "Logout",
             },
           ]}
-          onClick={() => navigate("/login")}
+          onClick={() => {
+            clearSession();
+            navigate("/login");
+          }}
           style={{ border: "none" }}
         />
       </div>

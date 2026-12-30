@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, status
 from bson import ObjectId
 
-from app.database import categories_collection
+from app.database import categories_collection, tasks_collection
 from app.schemas.category_schema import CategoryCreate, CategoryUpdate
 from app.utils.auth import get_current_user
 
@@ -141,10 +141,19 @@ def delete_category(
             detail="Invalid category ID"
         )
 
-    result = categories_collection.delete_one({
-        "_id": ObjectId(category_id),
-        "user_id": user_id
-    })
+    category = {"_id": ObjectId(category_id), "user_id": user_id}
+
+    if categories_collection.find_one(category):
+        used = tasks_collection.count_documents({"category_id": category["_id"]})
+
+        if used:
+            noun = "task uses" if used == 1 else "tasks use"
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"{used} {noun} this category. Change their category first."
+            )
+
+    result = categories_collection.delete_one(category)
 
     if result.deleted_count == 0:
         raise HTTPException(

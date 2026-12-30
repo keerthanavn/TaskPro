@@ -1,6 +1,7 @@
+import logging
 from contextlib import asynccontextmanager
 from app.database import client, ensure_indexes
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.routes.user_routes import router as user_router
 from app.routes.auth_routes import router as auth_router
 from app.routes.task_routes import router as task_router
@@ -62,4 +63,6 @@ def check_database():
         return {"message": "MongoDB connected successfully!"}
 
     except Exception as e:
-        return {"error": str(e)}
+        # The details stay in the server log, not in the reply
+        logging.getLogger(__name__).warning("Database check failed (%s)", type(e).__name__)
+        raise HTTPException(status_code=503, detail="Database is not reachable")

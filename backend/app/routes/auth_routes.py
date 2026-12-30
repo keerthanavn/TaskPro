@@ -1,8 +1,9 @@
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 
 from app.schemas.user_schema import UserLogin
-from app.database import users_collection
+from app.utils import login_limit
+from app.utils.accounts import find_by_email, normalize_email
 from app.utils.security import verify_password
 from app.utils.jwt_handler import create_access_token
 
@@ -14,24 +15,34 @@ router = APIRouter(
 
 
 @router.post("/login")
-def login_user(user: UserLogin):
+def login_user(user: UserLogin, request: Request):
 
-    # Find user by email
-    db_user = users_collection.find_one({"email": user.email})
+    email = normalize_email(user.email)
+    address = request.client.host if request.client else "unknown"
+    login_limit.check(email, address)
 
-    # Check email and password
-    if not db_user or not verify_password(
-        user.password,
-        db_user["password"]
-    ):
+    # Find the account whose password matches
+    db_user = next(
+        (
+            account for account in find_by_email(user.email)
+            if verify_password(user.password, account["password"])
+        ),
+        None
+    )
+
+    if not db_user:
+        login_limit.failed(email, address)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
 
+    login_limit.succeeded(email, address)
+
     # Generate JWT token
     access_token = create_access_token({
-        "sub": str(db_user["_id"])
+        "sub": str(db_user["_id"]),
+        "ver": db_user.get("token_version", 0)
     })
 
     return {

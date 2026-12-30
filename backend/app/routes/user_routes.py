@@ -8,6 +8,7 @@ from fastapi import (
 )
 
 from bson import Binary
+from pymongo.errors import DuplicateKeyError
 
 from app.database import users_collection,categories_collection
 
@@ -15,6 +16,7 @@ from app.schemas.user_schema import UserCreate
 
 from app.utils.security import hash_password
 from app.utils.auth import get_current_user
+from app.utils.accounts import find_by_email, normalize_email
 
 from fastapi import APIRouter, HTTPException, status
 
@@ -34,11 +36,7 @@ router = APIRouter(
 def register_user(user: UserCreate):
 
     # Check whether email already exists
-    existing_user = users_collection.find_one(
-        {"email": user.email}
-    )
-
-    if existing_user:
+    if find_by_email(user.email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
@@ -50,12 +48,19 @@ def register_user(user: UserCreate):
     # Prepare user data
     user_data = {
         "name": user.name,
-        "email": user.email,
+        "email": normalize_email(user.email),
         "password": hashed_password
     }
 
     # Save user in MongoDB
-    result = users_collection.insert_one(user_data)
+    try:
+        result = users_collection.insert_one(user_data)
+    except DuplicateKeyError:
+        # Two sign-ups with the same address at the same moment
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered"
+        )
 
     # Get the newly created user's MongoDB ID
     user_id = result.inserted_id
@@ -178,4 +183,4 @@ def delete_profile_picture(
 
     return {
         "message": "Profile picture removed successfully"
-    }
+    }
