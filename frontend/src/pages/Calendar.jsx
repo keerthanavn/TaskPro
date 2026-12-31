@@ -14,7 +14,6 @@ import {
   Input,
   DatePicker,
   Space,
-  Tag,
   Empty,
   message,
   Select,
@@ -27,12 +26,14 @@ import {
   LeftOutlined,
   RightOutlined,
   PlusOutlined,
-  CalendarOutlined,
 } from "@ant-design/icons";
 
 import dayjs from "dayjs";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import Sidebar from "../components/Sidebar";
+import StatusCheckbox from "../components/StatusCheckbox";
+import { getCategories } from "../services/categoryService";
 import { getTasks, createTask } from "../services/taskService";
 
 const { Content } = Layout;
@@ -43,8 +44,14 @@ function Calendar() {
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
 
-  const [currentDate, setCurrentDate] = useState(dayjs());
-  const [selectedDate, setSelectedDate] = useState(dayjs());
+  const navigate = useNavigate();
+  // The dashboard can open this page on one day
+  const asked = useLocation().state?.date;
+
+  const [currentDate, setCurrentDate] = useState(() => dayjs(asked || undefined));
+  const [selectedDate, setSelectedDate] = useState(() => dayjs(asked || undefined));
+  const [isDayOpen, setIsDayOpen] = useState(Boolean(asked));
+  const [categories, setCategories] = useState([]);
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +63,7 @@ function Calendar() {
   // Fetch logged-in user's tasks
   useEffect(() => {
     fetchTasks();
+    getCategories().then(setCategories).catch(() => {});
   }, []);
 
   const fetchTasks = async () => {
@@ -114,8 +122,9 @@ function Calendar() {
 
     form.setFieldsValue({
       date: selectedDate,
-      category: "Task",
+      priority: "Medium",
     });
+    setIsDayOpen(false);
 
     setIsModalOpen(true);
   };
@@ -126,11 +135,13 @@ function Calendar() {
     try {
       setSaving(true);
 
-      await createTask({
-        title: values.title,
-        category: values.category,
-        due_date: values.date.format("YYYY-MM-DD"),
-      });
+      // The server reads tasks as form data
+      const data = new FormData();
+      data.append("title", values.title);
+      data.append("category_id", values.category);
+      data.append("priority", values.priority);
+      data.append("due_date", values.date.format("YYYY-MM-DD"));
+      await createTask(data);
 
       message.success("Task added successfully!");
 
@@ -383,9 +394,10 @@ function Calendar() {
                   value={currentDate}
                   headerRender={() => null}
                   fullscreen={!isMobile}
-                  onSelect={(date) => {
+                  onSelect={(date, info) => {
                     setSelectedDate(date);
                     setCurrentDate(date);
+                    if (info?.source === "date") setIsDayOpen(true);
                   }}
                   onPanelChange={(date) => {
                     setCurrentDate(date);
@@ -404,126 +416,58 @@ function Calendar() {
 
             </Card>
 
-            {/* Selected Date Tasks */}
-
-            <Card
-              bordered={false}
-              style={{
-                marginTop: 24,
-                borderRadius: 16,
-                boxShadow: "0 3px 15px rgba(11,27,63,0.05)",
-              }}
-            >
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 12,
-                  marginBottom: 20,
-                }}
-              >
-
-                <div>
-
-                  <Space>
-
-                    <CalendarOutlined
-                      style={{
-                        color: "#2563EB",
-                        fontSize: 20,
-                      }}
-                    />
-
-                    <Title level={4} style={{ margin: 0 }}>
-                      {selectedDate.format("DD MMMM YYYY")}
-                    </Title>
-
-                  </Space>
-
-                  <div style={{ marginTop: 5 }}>
-                    <Text type="secondary">
-                      Tasks scheduled for this day
-                    </Text>
-                  </div>
-
-                </div>
-
-                <Tag color="purple">
-                  {selectedEvents.length} Tasks
-                </Tag>
-
-              </div>
-
-              {selectedEvents.length > 0 ? (
-
-                selectedEvents.map((task) => (
-
-                  <Card
-                    key={task._id}
-                    size="small"
-                    style={{
-                      marginBottom: 10,
-                      background: "#F6F9FF",
-                      borderRadius: 10,
-                      border: "1px solid #DCE7FF",
-                    }}
-                  >
-
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                        gap: 10,
-                      }}
-                    >
-
-                      <Text strong>
-                        {task.title}
-                      </Text>
-
-                      <Space>
-
-                        <Tag color="purple">
-                          {task.category}
-                        </Tag>
-
-                        <Tag color={
-                          task.status === "Completed"
-                            ? "success"
-                            : task.status === "Pending"
-                            ? "warning"
-                            : "processing"
-                        }>
-                          {task.status}
-                        </Tag>
-
-                      </Space>
-
-                    </div>
-
-                  </Card>
-
-                ))
-
-              ) : (
-
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="No tasks scheduled for this day"
-                />
-
-              )}
-
-            </Card>
-
           </Content>
 
         </Layout>
+
+        {/* The tasks of the day that was clicked */}
+
+        <Modal
+          title={selectedDate.format("dddd, D MMMM YYYY")}
+          open={isDayOpen}
+          onCancel={() => setIsDayOpen(false)}
+          footer={
+            <Button type="primary" icon={<PlusOutlined />} onClick={openAddEvent}>
+              Add task on this day
+            </Button>
+          }
+          centered
+        >
+          {selectedEvents.length === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No tasks on this day" />
+          ) : (
+            <div style={{ maxHeight: "60vh", overflowY: "auto" }}>
+              {selectedEvents.map((task) => (
+                <div className="tp-dash-line" key={task._id}>
+                  {task.can_change_status !== false && (
+                    <StatusCheckbox
+                      taskId={task._id}
+                      title={task.title}
+                      status={task.status}
+                      onChanged={(updated) =>
+                        setEvents((all) =>
+                          all.map((item) =>
+                            item._id === updated._id ? { ...item, ...updated } : item
+                          )
+                        )
+                      }
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className="tp-dash-open"
+                    onClick={() => navigate("/tasks", { state: { openTaskId: task._id } })}
+                  >
+                    <span style={{ fontWeight: 700 }}>{task.title}</span>
+                    <small>
+                      {task.priority} priority · {task.status}
+                    </small>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Modal>
 
         {/* Add Task Modal */}
 
@@ -582,24 +526,18 @@ function Calendar() {
             <Form.Item
               label="Category"
               name="category"
-              rules={[
-                {
-                  required: true,
-                  message: "Please select a category",
-                },
-              ]}
+              rules={[{ required: true, message: "Please select a category" }]}
+              extra={categories.length ? null : "Make a category first, on the Categories page."}
             >
-
               <Select
-                options={[
-                  { label: "Task", value: "Task" },
-                  { label: "Meeting", value: "Meeting" },
-                  { label: "Learning", value: "Learning" },
-                  { label: "Development", value: "Development" },
-                  { label: "Practice", value: "Practice" },
-                ]}
+                options={categories.map((item) => ({ label: item.name, value: item._id }))}
               />
+            </Form.Item>
 
+            <Form.Item label="Priority" name="priority">
+              <Select
+                options={["High", "Medium", "Low"].map((value) => ({ label: value, value }))}
+              />
             </Form.Item>
 
           </Form>
