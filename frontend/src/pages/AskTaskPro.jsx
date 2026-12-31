@@ -1,7 +1,6 @@
 import { Card, Layout, Typography } from "antd";
 
 import Sidebar from "../components/Sidebar";
-import ChatPanel from "../components/chat/ChatPanel";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -23,7 +22,8 @@ function AskTaskPro() {
           </Text>
 
           <Card style={{ marginTop: 20 }}>
-            <ChatPanel />
+            {/* ChatWidget puts the chat here */}
+            <div id="tp-chat-page" />
           </Card>
         </Content>
       </Layout>

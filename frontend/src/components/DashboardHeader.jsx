@@ -136,16 +136,18 @@ const isMobile = !screens.md;
           width: isMobile ? "100%" : "auto",
         }}
       >
-        <Input
-          size="large"
-          aria-label="Search tasks"
-          placeholder="Search tasks..."
-          prefix={<SearchOutlined />}
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          allowClear
-          style={{ width: isMobile ? "100%" : 260, borderRadius: 22 }}
-        />
+        {onSearch && (
+          <Input
+            size="large"
+            aria-label="Search tasks"
+            placeholder="Search tasks..."
+            prefix={<SearchOutlined />}
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            allowClear
+            style={{ width: isMobile ? "100%" : 260, borderRadius: 22 }}
+          />
+        )}
         {!isMobile && (
           <Button
             type="primary"

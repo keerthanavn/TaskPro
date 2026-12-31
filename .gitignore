@@ -30,3 +30,5 @@ backend/uploads/
 
 # Database backups
 backend/backups/
+
+Claude outputs/

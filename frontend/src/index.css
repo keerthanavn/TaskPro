@@ -355,3 +355,89 @@ td.tp-tree-parent::after {
 }
 .ant-tag { font-size: 14px !important; line-height: 24px; }
 .ant-descriptions-item-label, .ant-descriptions-item-content { font-size: 16px !important; }
+
+/* Dashboard lines and the seven day strip */
+.tp-dash-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f5;
+}
+.tp-dash-line:last-child {
+  border-bottom: 0;
+}
+.tp-dash-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0b1b3f;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.tp-dash-open small {
+  color: #475569;
+}
+.tp-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.tp-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  border: 1px solid #d6e2ff;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0b1b3f;
+  font: inherit;
+  cursor: pointer;
+}
+.tp-day strong {
+  font-size: 18px;
+}
+.tp-day.tp-today {
+  border-color: #1d4ed8;
+  background: #eef4ff;
+}
+.tp-count {
+  min-width: 24px;
+  border-radius: 12px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 24px;
+  text-align: center;
+}
+.tp-count.tp-none {
+  background: #eef2fb;
+  color: #475569;
+}
+.tp-dash-label {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tp-dash-label:first-child {
+  margin-top: 0;
+}
+
+/* The chat inside the pop-up fills the space below the title */
+.tp-chat-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

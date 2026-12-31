@@ -22,7 +22,7 @@ const EXAMPLES = [
 
 // The Ask TaskPro conversation, used by the full page and by the pop-up
 function ChatPanel({ compact = false, active = true }) {
-  // Kept in this page only: leaving or logging out clears the conversation
+  // Kept in memory only: reloading or logging out clears the conversation
   const [messages, setMessages] = useState([]);
   const [lastTaskIds, setLastTaskIds] = useState([]);
   const [categories, setCategories] = useState([]);
