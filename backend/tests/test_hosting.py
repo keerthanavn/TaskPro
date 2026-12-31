@@ -188,3 +188,38 @@ def test_email_carries_plain_text_design_and_logo(monkeypatch):
     assert kinds == [
         "multipart/alternative", "text/plain", "multipart/related", "text/html", "image/png"
     ]
+
+
+def test_email_goes_over_https_when_a_brevo_key_is_set(monkeypatch):
+    calls = []
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setenv("BREVO_API_KEY", "test-key")
+    monkeypatch.setenv("SMTP_FROM", "team@example.com")
+    monkeypatch.setenv("APP_URL", "https://tasks.example.com")
+    monkeypatch.setattr(email_service.httpx, "post", lambda url, **kw: calls.append((url, kw)) or Reply())
+
+    assert email_service.is_configured()
+    email_service.send_email("bob@example.com", "Hi\nthere", "Hello Bob,\n", reply_to="a@example.com")
+
+    url, sent = calls[0]
+    assert url == email_service.BREVO_URL
+    assert sent["headers"]["api-key"] == "test-key"
+    assert sent["json"]["subject"] == "Hi there"
+    assert sent["json"]["replyTo"] == {"email": "a@example.com"}
+    assert "https://tasks.example.com/apple-touch-icon.png" in sent["json"]["htmlContent"]
+    assert "cid:" not in sent["json"]["htmlContent"]
+
+
+def test_host_header_gives_the_visitor_address(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.utils.client_address import client_address
+
+    request = SimpleNamespace(headers={"CF-Connecting-IP": "5.5.5.5"}, client=SimpleNamespace(host="10.0.0.1"))
+    assert client_address(request) == "10.0.0.1"
+    monkeypatch.setenv("CLIENT_IP_HEADER", "CF-Connecting-IP")
+    assert client_address(request) == "5.5.5.5"
