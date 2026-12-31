@@ -6,14 +6,20 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
 
+import httpx
+
 from app import config
 from app.services import email_template
 
 TIMEOUT_SECONDS = 20
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 LOGO = Path(__file__).resolve().parents[1] / "assets" / "logo.png"
 
 
 def is_configured():
+    if os.getenv("BREVO_API_KEY"):
+        return bool(os.getenv("SMTP_FROM"))
+
     return all(
         os.getenv(name) for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
     )
@@ -38,7 +44,36 @@ def _password():
     return password
 
 
+def _send_with_brevo(to, subject, body, from_name, reply_to):
+    """Over HTTPS, for hosts that block the normal email ports."""
+    # The API cannot carry the logo inside the email, so it is loaded from the website
+    html = email_template.render(subject, body).replace(
+        "cid:taskpro-logo", f"{app_url()}/apple-touch-icon.png"
+    )
+    data = {
+        "sender": {"name": from_name, "email": os.getenv("SMTP_FROM")},
+        "to": [{"email": to}],
+        "subject": subject,
+        "textContent": body,
+        "htmlContent": html,
+    }
+
+    if reply_to:
+        data["replyTo"] = {"email": reply_to}
+
+    httpx.post(
+        BREVO_URL,
+        json=data,
+        headers={"api-key": os.getenv("BREVO_API_KEY")},
+        timeout=TIMEOUT_SECONDS,
+    ).raise_for_status()
+
+
 def send_email(to, subject, body, from_name="TaskPro", reply_to=None):
+    if os.getenv("BREVO_API_KEY"):
+        _send_with_brevo(to, one_line(subject), body, one_line(from_name), reply_to)
+        return
+
     message = EmailMessage()
     message["From"] = formataddr(
         (one_line(from_name), os.getenv("SMTP_FROM") or os.getenv("SMTP_USER"))
