@@ -14,6 +14,7 @@ from app.utils.auth import get_current_user
 from app.utils import rate_limit
 from app.utils.document_text import extract_text
 from app.utils.task_extractor import extract_tasks
+from app.services import app_settings
 
 router = APIRouter(prefix="/smart-capture", tags=["Smart Capture"])
 
@@ -29,6 +30,7 @@ def capture_from_text(
     current_user: dict = Depends(get_current_user),
 ):
     rate_limit.hit(("capture", current_user["_id"]), 10, 60)
+    app_settings.use_ai(current_user, "capture")
     drafts = extract_tasks(
         request.text, request.today, _user_categories(current_user)
     )
@@ -43,6 +45,7 @@ def capture_from_file(
     current_user: dict = Depends(get_current_user),
 ):
     rate_limit.hit(("capture", current_user["_id"]), 10, 60)
+    app_settings.use_ai(current_user, "capture")
     text = extract_text(file)
     drafts = extract_tasks(text, today, _user_categories(current_user))
 

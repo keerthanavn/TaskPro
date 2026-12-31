@@ -9,6 +9,7 @@ from fastapi import UploadFile, HTTPException
 import cloudinary.uploader
 
 from app import cloudinary_config
+from app.services import app_settings
 from app.utils.file_check import content_matches
 
 
@@ -27,6 +28,7 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 
 
 def save_task_file(file: UploadFile, task_id: str):
+    limit_mb = app_settings.get()["max_upload_mb"]
     original_name = os.path.basename(file.filename or "")
 
     if not original_name:
@@ -81,10 +83,10 @@ def save_task_file(file: UploadFile, task_id: str):
 
                 file_size += len(chunk)
 
-                if file_size > MAX_FILE_SIZE:
+                if file_size > min(limit_mb * 1024 * 1024, MAX_FILE_SIZE):
                     raise HTTPException(
                         status_code=400,
-                        detail="File size cannot exceed 10 MB"
+                        detail=f"File size cannot exceed {limit_mb} MB"
                     )
 
                 buffer.write(chunk)

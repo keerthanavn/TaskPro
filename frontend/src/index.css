@@ -441,3 +441,20 @@ td.tp-tree-parent::after {
   display: flex;
   flex-direction: column;
 }
+
+/* Left menu: names are never cut off */
+.tp-sidebar .ant-menu-item { padding-inline: 14px 8px !important; width: calc(100% - 8px); }
+
+/* The same spacing for everyone. Items get smaller only when the screen is too
+   short to show all of them (admins have one more than other users). */
+.tp-sidebar > div:first-child { padding-bottom: 16px !important; }
+.tp-sidebar-admin > div:not(:first-child) { margin-top: 4px !important; }
+.tp-sidebar .ant-menu-item {
+  height: clamp(30px, calc((100vh - 182px) / 12), 50px);
+  line-height: clamp(30px, calc((100vh - 182px) / 12), 50px);
+}
+
+/* Tablet: keep page buttons clear of the floating notification bell */
+@media (min-width: 576px) and (max-width: 991px) {
+  .ant-layout-content { padding-top: 56px !important; }
+}

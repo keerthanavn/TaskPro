@@ -81,4 +81,13 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if current_user.get("status") == "blocked":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This account is blocked",
+        )
+
+    # Set only after an admin has entered the login code
+    current_user["_admin_until"] = payload.get("admin_until", 0)
+
     return current_user

@@ -18,7 +18,7 @@ from app.routes.collaboration_routes import router as collaboration_router
 from app import worker
 from app.config import allowed_origins
 from fastapi.middleware.cors import CORSMiddleware
-
+from app.routes.admin_routes import router as admin_router, public_router as app_info_router
 
 @asynccontextmanager
 async def lifespan(app):
@@ -68,6 +68,8 @@ app.include_router(subtask_router)
 app.include_router(google_router)
 app.include_router(notification_router)
 app.include_router(collaboration_router)
+app.include_router(admin_router)
+app.include_router(app_info_router)
 @app.get("/")
 def home():
     return {"message": "Welcome to TaskPro API"}

@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { clearSession, hasSession } from "../services/session";
+import AppBanner from "./AppBanner";
 
 // Pages inside this route are only for logged-in users
 function RequireLogin() {
@@ -8,7 +9,12 @@ function RequireLogin() {
     return <Navigate to="/login" replace />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      <AppBanner />
+      <Outlet />
+    </>
+  );
 }
 
 export default RequireLogin;
