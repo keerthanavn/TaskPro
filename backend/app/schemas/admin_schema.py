@@ -5,6 +5,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 class PasswordCheck(BaseModel):
     password: str = Field(max_length=200)
+    email_code: Optional[str] = Field(default=None, max_length=10)
 
 
 class Code(BaseModel):

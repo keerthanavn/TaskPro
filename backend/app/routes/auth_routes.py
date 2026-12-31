@@ -14,6 +14,7 @@ from app.config import app_url
 from app.services import email_service
 from app.utils import login_limit, rate_limit
 from app.utils.auth import get_current_user, security
+from app.utils.client_address import client_address
 from app.utils.accounts import find_by_email, normalize_email
 from app.utils.security import hash_password, verify_password
 from app.utils.jwt_handler import ALGORITHM, SECRET_KEY, create_access_token
@@ -36,7 +37,7 @@ def _note_login(email, ok):
 def login_user(user: UserLogin, request: Request):
 
     email = normalize_email(user.email)
-    address = request.client.host if request.client else "unknown"
+    address = client_address(request)
     login_limit.check(email, address)
 
     # Find the account whose password matches
@@ -152,7 +153,7 @@ def start_reset(user, later):
 
 @router.post("/forgot-password")
 def forgot_password(data: ForgotPassword, request: Request, later: BackgroundTasks):
-    address = request.client.host if request.client else "unknown"
+    address = client_address(request)
     email = normalize_email(data.email)
     rate_limit.hit(("forgot-address", address), 10, 3600)
     rate_limit.hit(("forgot-email", email), 3, 3600)

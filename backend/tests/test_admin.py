@@ -303,3 +303,49 @@ def test_cards_have_details(client):
     assert len(page["newest"]) == 2 and len(page["by_priority"]) == 3
     assert len(client.get("/admin/reports", headers=boss).json()["weeks"]["new_users"]) == 5
     assert client.get("/admin/security", headers=boss).json()["staff"][0]["name"] == "boss"
+
+
+def test_first_setup_needs_the_emailed_code(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(email_service, "is_configured", lambda: True)
+    monkeypatch.setattr(email_service, "send_email", lambda to, subject, body, **k: sent.append(body))
+    _, headers = account("boss", "admin", code=False)
+
+    def setup(**extra):
+        return client.post("/admin/code/setup", json={"password": PASSWORD, **extra}, headers=headers)
+
+    assert setup().json() == {"email_sent": True}
+    code = sent[0].split("setup code is ")[1][:6]
+    assert setup(email_code="abc").status_code == 400
+    assert "secret" in setup(email_code=code).json()
+    assert setup(email_code=code).status_code == 400  # works once
+
+
+def test_lock_uses_the_visitor_address_behind_a_proxy(client, monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    account("sam")
+    wrong = {"email": "nobody@example.com", "password": "x"}
+    right = {"email": "sam@example.com", "password": PASSWORD}
+
+    def login(body, address):
+        return client.post("/auth/login", json=body, headers={"X-Forwarded-For": address}).status_code
+
+    for number in range(30):
+        login({**wrong, "email": f"nobody{number}@example.com"}, "1.1.1.1")
+
+    assert login(right, "1.1.1.1") == 429
+    assert login(right, "2.2.2.2") == 200
+    # A made-up first entry does not change who the visitor is
+    assert login(right, "9.9.9.9, 1.1.1.1") == 429
+
+
+def test_changing_address_does_not_give_endless_guesses(client, monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    account("sam")
+    wrong = {"email": "sam@example.com", "password": "x"}
+
+    for number in range(20):
+        client.post("/auth/login", json=wrong, headers={"X-Forwarded-For": f"3.3.3.{number}"})
+
+    response = client.post("/auth/login", json=wrong, headers={"X-Forwarded-For": "4.4.4.4"})
+    assert response.status_code == 429
