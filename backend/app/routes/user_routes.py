@@ -18,6 +18,7 @@ from app.utils.security import hash_password
 from app.utils.auth import get_current_user
 from app.utils.file_check import image_type
 from app.utils import rate_limit
+from app.utils.client_address import client_address
 from app.services import app_settings
 from app.utils.accounts import find_by_email, normalize_email
 
@@ -38,7 +39,7 @@ router = APIRouter(
 @router.post("/register")
 def register_user(user: UserCreate, request: Request):
 
-    address = request.client.host if request.client else "unknown"
+    address = client_address(request)
     rate_limit.hit(("register", address), 10, 3600)
 
     if not app_settings.get()["signups"]:

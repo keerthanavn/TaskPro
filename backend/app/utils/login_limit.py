@@ -13,6 +13,8 @@ from app.database import login_failures_collection
 WINDOW_SECONDS = 15 * 60
 MAX_PER_ACCOUNT = 5
 MAX_PER_ADDRESS = 30
+# From all addresses together, so changing address does not give endless guesses
+MAX_PER_EMAIL = 20
 
 
 def _now():
@@ -29,6 +31,8 @@ def check(email, address):
     if (
         login_failures_collection.count_documents({**recent, "email": email}) >= MAX_PER_ACCOUNT
         or login_failures_collection.count_documents(recent) >= MAX_PER_ADDRESS
+        or login_failures_collection.count_documents({"at": {"$gt": _since()}, "email": email})
+        >= MAX_PER_EMAIL
     ):
         raise HTTPException(
             status_code=429,
@@ -46,13 +50,16 @@ def succeeded(email, address):
 
 def locked_emails():
     """Accounts that cannot log in right now because of wrong passwords."""
-    counts = {}
+    counts, totals = {}, {}
 
     for item in login_failures_collection.find({"at": {"$gt": _since()}}):
         key = (item["email"], item["address"])
         counts[key] = counts.get(key, 0) + 1
+        totals[item["email"]] = totals.get(item["email"], 0) + 1
 
-    return sorted({email for (email, _), total in counts.items() if total >= MAX_PER_ACCOUNT})
+    locked = {email for (email, _), count in counts.items() if count >= MAX_PER_ACCOUNT}
+    locked |= {email for email, count in totals.items() if count >= MAX_PER_EMAIL}
+    return sorted(locked)
 
 
 def unlock(email):

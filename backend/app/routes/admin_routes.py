@@ -51,12 +51,12 @@ def me(current_user: dict = Depends(get_current_user)):
 
 @router.post("/code/setup")
 def code_setup(data: PasswordCheck, user: dict = Depends(_admin_only)):
-    rate_limit.hit(("admin-setup", user["_id"]), 5, 300)
+    rate_limit.hit(("admin-setup", user["_id"]), 8, 600)
 
     if not verify_password(data.password, user["password"]):
         raise HTTPException(400, "Wrong password")
 
-    return mfa_service.start_setup(user)
+    return mfa_service.start_setup(user, data.email_code)
 
 
 @router.post("/code/verify")

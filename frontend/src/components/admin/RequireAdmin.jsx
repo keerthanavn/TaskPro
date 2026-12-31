@@ -35,6 +35,8 @@ function CodeStep({ setUp, onDone }) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [setup, setSetup] = useState(null);
+  const [emailed, setEmailed] = useState(false);
+  const [emailCode, setEmailCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const askPassword = !setUp && !setup;
@@ -46,7 +48,12 @@ function CodeStep({ setUp, onDone }) {
 
     try {
       if (askPassword) {
-        setSetup((await api.post("/admin/code/setup", { password })).data);
+        const { data } = await api.post("/admin/code/setup", {
+          password,
+          email_code: emailCode || undefined,
+        });
+        if (data.email_sent) setEmailed(true);
+        else setSetup(data);
       } else {
         const { data } = await api.post("/admin/code/verify", { code });
         localStorage.setItem("access_token", data.access_token);
@@ -64,7 +71,8 @@ function CodeStep({ setUp, onDone }) {
       <div>
         <Typography.Title level={3}>Admin login</Typography.Title>
 
-        {askPassword && <p>First time: enter your password to set up the login code.</p>}
+        {askPassword && !emailed && <p>First time: enter your password to set up the login code.</p>}
+        {askPassword && emailed && <p>We emailed you a setup code. Type it below. It works for 10 minutes.</p>}
         {setup && (
           <>
             <p>Scan this with Google Authenticator or Microsoft Authenticator, then type the 6 numbers.</p>
@@ -79,7 +87,7 @@ function CodeStep({ setUp, onDone }) {
         {error && <Alert type="error" message={error} showIcon style={{ marginBottom: 12 }} />}
 
         <form onSubmit={submit}>
-          {askPassword ? (
+          {askPassword && !emailed && (
             <Input.Password
               aria-label="Password"
               placeholder="Your password"
@@ -87,7 +95,19 @@ function CodeStep({ setUp, onDone }) {
               onChange={(e) => setPassword(e.target.value)}
               autoFocus
             />
-          ) : (
+          )}
+          {askPassword && emailed && (
+            <Input
+              aria-label="Email code"
+              placeholder="6-digit code from the email"
+              inputMode="numeric"
+              maxLength={6}
+              value={emailCode}
+              onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
+              autoFocus
+            />
+          )}
+          {!askPassword && (
             <Input
               aria-label="6-digit code"
               placeholder="6-digit code"
@@ -104,7 +124,7 @@ function CodeStep({ setUp, onDone }) {
             htmlType="submit"
             block
             loading={busy}
-            disabled={askPassword ? !password : code.length !== 6}
+            disabled={askPassword ? (emailed ? emailCode.length !== 6 : !password) : code.length !== 6}
             style={{ marginTop: 12 }}
           >
             Continue
