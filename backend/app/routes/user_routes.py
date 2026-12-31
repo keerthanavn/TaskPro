@@ -18,6 +18,7 @@ from app.utils.security import hash_password
 from app.utils.auth import get_current_user
 from app.utils.file_check import image_type
 from app.utils import rate_limit
+from app.services import app_settings
 from app.utils.accounts import find_by_email, normalize_email
 
 from fastapi import APIRouter, HTTPException, Request, status
@@ -39,6 +40,9 @@ def register_user(user: UserCreate, request: Request):
 
     address = request.client.host if request.client else "unknown"
     rate_limit.hit(("register", address), 10, 3600)
+
+    if not app_settings.get()["signups"]:
+        raise HTTPException(status_code=403, detail="New sign-ups are turned off")
 
     # Check whether email already exists
     if find_by_email(user.email):

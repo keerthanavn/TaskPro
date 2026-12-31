@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.schemas.user_schema import UserLogin
-from app.database import revoked_tokens_collection, users_collection
+from app.database import login_events_collection, revoked_tokens_collection, users_collection
 from app.config import app_url
 from app.services import email_service
 from app.utils import login_limit, rate_limit
@@ -24,6 +24,12 @@ router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
 )
+
+
+def _note_login(email, ok):
+    login_events_collection.insert_one(
+        {"email": email, "ok": ok, "at": datetime.now(timezone.utc)}
+    )
 
 
 @router.post("/login")
@@ -44,12 +50,22 @@ def login_user(user: UserLogin, request: Request):
 
     if not db_user:
         login_limit.failed(email, address)
+        _note_login(email, False)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
 
     login_limit.succeeded(email, address)
+
+    if db_user.get("status") == "blocked":
+        _note_login(email, False)
+        raise HTTPException(403, "This account is blocked. Contact the administrator.")
+
+    _note_login(email, True)
+    users_collection.update_one(
+        {"_id": db_user["_id"]}, {"$set": {"last_login_at": datetime.now(timezone.utc)}}
+    )
 
     # Generate JWT token
     access_token = create_access_token({
@@ -114,6 +130,26 @@ def _send_reset(to, name, link):
         )
 
 
+def start_reset(user, later):
+    """Save a one-time link for this account and email it."""
+    token = secrets.token_urlsafe(32)
+    users_collection.update_one(
+        {"_id": user["_id"]},
+        {
+            "$set": {
+                "reset_token_hash": _hash(token),
+                "reset_expires": datetime.now(timezone.utc) + timedelta(minutes=RESET_MINUTES),
+            }
+        },
+    )
+    later.add_task(
+        _send_reset,
+        user["email"],
+        user.get("name", ""),
+        f"{app_url()}/reset-password?token={token}",
+    )
+
+
 @router.post("/forgot-password")
 def forgot_password(data: ForgotPassword, request: Request, later: BackgroundTasks):
     address = request.client.host if request.client else "unknown"
@@ -127,24 +163,7 @@ def forgot_password(data: ForgotPassword, request: Request, later: BackgroundTas
     accounts = find_by_email(email)
 
     if accounts:
-        user = accounts[0]
-        token = secrets.token_urlsafe(32)
-        users_collection.update_one(
-            {"_id": user["_id"]},
-            {
-                "$set": {
-                    "reset_token_hash": _hash(token),
-                    "reset_expires": datetime.now(timezone.utc)
-                    + timedelta(minutes=RESET_MINUTES),
-                }
-            },
-        )
-        later.add_task(
-            _send_reset,
-            user["email"],
-            user.get("name", ""),
-            f"{app_url()}/reset-password?token={token}",
-        )
+        start_reset(accounts[0], later)
 
     # The same answer either way, so nobody can test which emails have accounts
     return {"message": NEUTRAL}

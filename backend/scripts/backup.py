@@ -5,7 +5,7 @@ The files hold password hashes and private data. Keep them safe and never
 commit them. Uploaded files are not included (Cloudinary keeps those).
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from bson import json_util
@@ -23,6 +23,11 @@ def backup(folder=None):
             json_util.dumps(documents), encoding="utf-8"
         )
         print(f"{name}: {len(documents)}")
+
+    # The admin panel shows this time
+    db["app_settings"].update_one(
+        {"_id": "backup"}, {"$set": {"at": datetime.now(timezone.utc)}}, upsert=True
+    )
 
     print(f"Saved to {folder.resolve()}")
     return folder

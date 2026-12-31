@@ -29,6 +29,14 @@ inbox_collection = db["inbox"]
 revoked_tokens_collection = db["revoked_tokens"]
 
 
+# Admin panel
+audit_events_collection = db["audit_events"]
+login_events_collection = db["login_events"]
+login_failures_collection = db["login_failures"]
+usage_events_collection = db["usage_events"]
+app_settings_collection = db["app_settings"]
+
+
 def ensure_indexes():
     """Create indexes. This never changes or removes saved documents."""
     wanted = [
@@ -54,6 +62,12 @@ def ensure_indexes():
         (users_collection, [("reset_token_hash", 1)], {"sparse": True}),
         (revoked_tokens_collection, [("jti", 1)], {"unique": True}),
         (revoked_tokens_collection, [("expires_at", 1)], {"expireAfterSeconds": 0}),
+        # These records remove themselves when they are old
+        (audit_events_collection, [("at", 1)], {"expireAfterSeconds": 365 * 86400}),
+        (login_events_collection, [("at", 1)], {"expireAfterSeconds": 90 * 86400}),
+        (usage_events_collection, [("at", 1)], {"expireAfterSeconds": 90 * 86400}),
+        (login_failures_collection, [("at", 1)], {"expireAfterSeconds": 900}),
+        (login_failures_collection, [("email", 1)], {}),
     ]
 
     for collection, keys, options in wanted:

@@ -20,6 +20,14 @@ import AskTaskPro from "./pages/AskTaskPro";
 import ProductivityReports from "./pages/ProductivityReports";
 import Teams from "./pages/Teams";
 import TeamDetail from "./pages/TeamDetail";
+import RequireAdmin from "./components/admin/RequireAdmin";
+import AdminDashboard from "./pages/admin/Dashboard";
+import AdminUsers from "./pages/admin/Users";
+import AdminRoles from "./pages/admin/Roles";
+import AdminSecurity from "./pages/admin/Security";
+import AdminAuditLogs from "./pages/admin/AuditLogs";
+import AdminReports from "./pages/admin/Reports";
+import AdminSettings from "./pages/admin/Settings";
 function App() {
   return (
     <ConfigProvider theme={theme}>
@@ -41,6 +49,15 @@ function App() {
             <Route path="/reports" element={<ProductivityReports />} />
             <Route path="/teams" element={<Teams />} />
             <Route path="/teams/:teamId" element={<TeamDetail />} />
+            <Route path="/admin" element={<RequireAdmin />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="roles" element={<AdminRoles />} />
+              <Route path="security" element={<AdminSecurity />} />
+              <Route path="audit" element={<AdminAuditLogs />} />
+              <Route path="reports" element={<AdminReports />} />
+              <Route path="settings" element={<AdminSettings />} />
+            </Route>
           </Route>
         </Routes>
         <ChatWidget />

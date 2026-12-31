@@ -13,6 +13,7 @@ import {
   BarChartOutlined,
   RobotOutlined,
   TeamOutlined,
+  SafetyOutlined,
 } from "@ant-design/icons";
 
 import { Typography, Menu, Button, Drawer, Grid } from "antd";
@@ -23,6 +24,7 @@ import api from "../services/api";
 import Logo from "./Logo";
 import NotificationBell from "./NotificationBell";
 import { clearSession } from "../services/session";
+import { getAccess } from "../services/adminService";
 
 const { Title } = Typography;
 
@@ -39,6 +41,13 @@ function Sidebar() {
     api
       .put("/settings/timezone", { offset: new Date().getTimezoneOffset() })
       .catch(() => {});
+  }, []);
+
+  // The Admin link is shown to admins only
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    getAccess().then((access) => setIsAdmin(access.role !== "user"), () => {});
   }, []);
 
   // Control mobile drawer
@@ -59,6 +68,7 @@ function Sidebar() {
     { key: "ask-taskpro", icon: <RobotOutlined />, label: "Ask TaskPro" },
     { key: "reports", icon: <BarChartOutlined />, label: "Reports" },
     { key: "settings", icon: <SettingOutlined />, label: "Settings" },
+    ...(isAdmin ? [{ key: "admin", icon: <SafetyOutlined />, label: "Admin" }] : []),
   ];
 
   const selectedKey =
@@ -94,6 +104,7 @@ function Sidebar() {
       categories: "/categories",
       teams: "/teams",
       settings: "/settings",
+      admin: "/admin",
     };
 
     navigate(routes[key]);
@@ -186,9 +197,10 @@ function Sidebar() {
   // DESKTOP SIDEBAR
   return (
     <div
+      className={isAdmin ? "tp-sidebar tp-sidebar-admin" : "tp-sidebar"}
       style={{
-        width: 210,
-        minWidth: 210,
+        width: 224,
+        minWidth: 224,
         flexShrink: 0,
         height: "calc(100vh - 32px)",
         margin: "16px 0 16px 16px",

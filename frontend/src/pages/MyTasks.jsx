@@ -544,7 +544,7 @@ function MyTasks() {
               }}
               tableLayout="fixed"
               // Phones slide sideways instead of squeezing the names
-              scroll={isMobile ? { x: 540 } : undefined}
+              scroll={{ x: isMobile ? 540 : 820 }}
               onRow={(record) => ({
                 // A subtask row opens its task
                 onClick: () => setOpenTaskId((record.parent || record).id),
